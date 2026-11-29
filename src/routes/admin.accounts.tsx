@@ -7,6 +7,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { SupabaseGate, money } from "@/components/SupabaseGate";
 import { useSupabase } from "@/lib/supabase";
 import { matchesSearch } from "@/lib/search";
+import { masterFormEnter } from "@/lib/master-form-navigation";
 import { fetchBalances } from "@/lib/books";
 import { masterNames, useMasters } from "@/lib/masters";
 import { Button } from "@/components/ui/button";
@@ -118,7 +119,7 @@ function AccountsInner() {
           </DialogTrigger>
           <DialogContent>
             <DialogHeader><DialogTitle>New Account</DialogTitle></DialogHeader>
-            <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); addAccount.mutate(); }}>
+            <form className="space-y-4" onKeyDown={masterFormEnter} onSubmit={(e) => { e.preventDefault(); addAccount.mutate(); }}>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label>Code *</Label>

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useSupabase } from "@/lib/supabase";
 import { masterNames, productForm, productPayload, useMasters, type ProductForm, type MasterKind } from "@/lib/masters";
 import { useWorkspaceCommands } from "@/lib/workspace-preferences";
+import { masterFormEnter } from "@/lib/master-form-navigation";
 
 export function ProductEditor({ product, onClose }: { product?: Record<string, any> | null; onClose: () => void }) {
  const sb = useSupabase(); const qc = useQueryClient(); const { data: masters = [], error: masterError } = useMasters();
@@ -21,7 +22,7 @@ export function ProductEditor({ product, onClose }: { product?: Record<string, a
  const save=async()=>{if(!sb || busy)return;setBusy(true);try {const {error}=await sb.rpc("save_product_master",{_id:product?.['id']??null,_data:productPayload(form),_old:product??null});if(error)throw error;await qc.invalidateQueries();toast.success("Product saved");onClose();}catch(e:any){toast.error(e.code==="PGRST202"?"Run the Product and Masters update on the Setup page before saving.":e.message??"Product was not saved");}finally{setBusy(false);}};
  const remove=async()=>{if(!sb||!product||busy||!confirm(`Delete ${product['name']}?`))return;setBusy(true);try{const {error}=await sb.rpc("maintain_stock",{_action:"delete",_rows:[{id:product['id'],quantity:product['quantity'],old_barcode:product['barcode']??"",old_sku:product['sku']??"",old_name:product['name']}]});if(error)throw error;await qc.invalidateQueries();toast.success("Product deleted");onClose();}catch(e:any){toast.error(e.message??"Product was not deleted");}finally{setBusy(false);}};
  useWorkspaceCommands({save:()=>ref.current?.requestSubmit(),refresh:()=>setForm(productForm(product))});
- return <form ref={ref} onSubmit={e=>{e.preventDefault();void save();}} className="product-master-form space-y-3">
+ return <form ref={ref} onKeyDown={masterFormEnter} onSubmit={e=>{e.preventDefault();void save();}} className="product-master-form space-y-3">
   <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
    {field("Product Code","sku")}{field("Product Group","product_group","text","product_group")}
    {field("Product Name","name")}{field("Manufacturer","manufacturer","text","manufacturer")}

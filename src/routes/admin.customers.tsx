@@ -9,6 +9,7 @@ import { AppLayout } from "@/components/AppLayout";
 import { SupabaseGate } from "@/components/SupabaseGate";
 import { useSupabase } from "@/lib/supabase";
 import { matchesSearch } from "@/lib/search";
+import { masterFormEnter } from "@/lib/master-form-navigation";
 import { fetchSearchRecords } from "@/lib/search-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -115,6 +116,7 @@ function CustomersInner() {
             <DialogHeader><DialogTitle>{editId ? "Edit party" : "New party"}</DialogTitle></DialogHeader>
             <form
               className="space-y-4"
+              onKeyDown={masterFormEnter}
               onSubmit={(e) => { e.preventDefault(); addCustomer.mutate(); }}
             >
               <div className="space-y-2">

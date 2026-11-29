@@ -48,3 +48,5 @@
 - [ ] Verify signed-in customer and supplier deletion on Masters and Customers & Suppliers (external owner session unavailable; login boundaries and preview build checked).
 - [x] Add reference-style Product Profit and Bill Profit under Sales Misc, using discounted sales and tax-exclusive current purchase costs.
 - [ ] Verify Misc profit against real signed-in invoices (external owner authentication unavailable).
+- [x] Add Enter-to-next-field navigation and final-field submission across Masters editors; 18 tests and isolated Product Master keyboard/required-field checks passed.
+- [ ] Verify signed-in Masters saving with Enter (external owner authentication unavailable; isolated submission was intercepted to avoid business writes).

@@ -4,6 +4,7 @@ import type { Kind } from "@/lib/books";
 import { EMPTY_PARTY, invoicePartyType, type InvoiceParty, type PartyDraft } from "@/lib/invoice-party";
 import { activeOption, matchesSearch, moveSelectionIndex } from "@/lib/search";
 import { useWorkspaceCommands } from "@/lib/workspace-preferences";
+import { masterFormEnter } from "@/lib/master-form-navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -56,7 +57,7 @@ export function InvoicePartyDialog({ open, onOpenChange, kind, parties, initialN
           {rows.map((p, index) => <Button key={p.id} id={`invoice-party-option-${index}`} data-index={index} role="option" aria-selected={index === activeIndex} variant="ghost" className={`h-auto w-full justify-start rounded-none px-3 py-3 text-left ${index === activeIndex ? "bg-accent text-accent-foreground" : ""}`} onMouseEnter={() => setActiveIndex(index)} onClick={() => { onSelect(p); setQuery(""); setActiveIndex(0); }}><span className="min-w-0"><span className="block break-words font-semibold">{p.name}</span><span className="block break-words text-xs text-muted-foreground">{[p.phone || p.contact_no, p.company, p.address].filter(Boolean).join(" · ")}</span></span></Button>)}
           {!rows.length && <p className="p-4 text-sm text-muted-foreground">No {partyType}s found.</p>}
         </div>
-      </> : <form ref={formRef} onSubmit={e => { e.preventDefault(); void submit(); }} className="space-y-4">
+      </> : <form ref={formRef} onKeyDown={masterFormEnter} onSubmit={e => { e.preventDefault(); void submit(); }} className="space-y-4">
         <div className="grid gap-3 sm:grid-cols-2">
           {([ ["name", "Name", "text"], ["code", "Code", "text"], ["company", "Company", "text"], ["phone", "Phone", "tel"], ["email", "Email", "email"], ["gstin", "GSTIN", "text"], ["area", "Area", "text"] ] as const).map(([key, text, type]) => <label key={key} className="space-y-1 text-xs"><span>{text}{key === "name" ? " *" : ""}</span><Input autoFocus={key === "name"} aria-label={`${label} ${text}`} required={key === "name"} type={type} value={draft[key]} onChange={e => setDraft(p => ({ ...p, [key]: e.target.value }))} disabled={busy}/></label>)}
           {([ ["address", "Address"], ["notes", "Notes"] ] as const).map(([key, text]) => <label key={key} className="space-y-1 text-xs sm:col-span-2"><span>{text}</span><textarea aria-label={`${label} ${text}`} className="min-h-16 w-full rounded-md border border-input bg-background px-3 py-2" value={draft[key]} onChange={e => setDraft(p => ({ ...p, [key]: e.target.value }))} disabled={busy}/></label>)}

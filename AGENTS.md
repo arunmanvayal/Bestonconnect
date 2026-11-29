@@ -32,4 +32,5 @@
 - Render invoice product suggestions through a body portal with viewport-bounded positioning so transformed and scroll-clipped workspace ancestors cannot hide results.
 - Use shared decimal-text invoice inputs that retain typed zeros and publish unrounded numeric rates for live calculations; round monetary totals only at existing accounting boundaries.
 - Keep invoice Misc gross-profit presentation read-only, using allocated taxable sales and current tax-exclusive product-master costs with unit conversion; never change posting or ledger totals for this display.
+- Use shared master-form Enter navigation for product, reference, party and account editors; advance enabled visible fields and submit only from the final field while preserving dropdown selection and native validation.
 - Expose only the earliest company's logo through public_shop_brand and serve a padded square PNG through the public brand-icon endpoint; a stable primary-company identity prevents private workspace switching from changing the site favicon.
