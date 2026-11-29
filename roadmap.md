@@ -46,3 +46,5 @@
 
 - [x] Add confirmed customer and supplier deletion to Masters and improve existing deletion controls; 14 financial tests pass, including unused-record deletion and balance/history protection for both types.
 - [ ] Verify signed-in customer and supplier deletion on Masters and Customers & Suppliers (external owner session unavailable; login boundaries and preview build checked).
+- [x] Add reference-style Product Profit and Bill Profit under Sales Misc, using discounted sales and tax-exclusive current purchase costs.
+- [ ] Verify Misc profit against real signed-in invoices (external owner authentication unavailable).

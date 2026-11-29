@@ -2,6 +2,8 @@ import { Link } from "@tanstack/react-router";
 import { InvoiceEntryCells, invoiceColumns, invoiceWidths } from "@/components/InvoiceEntryGrid";
 import { InvoiceEntryHeader, InvoiceEntryFooter } from "@/components/InvoiceEntryDetails";
 import { InvoicePartyDialog } from "@/components/InvoicePartyDialog";
+import { InvoiceProfitPanel } from "@/components/InvoiceProfitPanel";
+import { invoiceProfit } from "@/lib/invoice-profit";
 import { ProductEditor } from "@/components/ProductEditor";
 import { SupplierInvoiceScan } from "@/components/SupplierInvoiceScan";
 import { saveInvoiceParty, type InvoiceParty } from "@/lib/invoice-party";
@@ -105,6 +107,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
   const billNo = h.bill_no || nextNo || "";
   const allocated = useMemo(() => allocatedInvoiceLines(lines, h), [lines, h]);
   const t = useMemo(() => totals(lines, h), [lines, h]);
+  const profit = useMemo(() => invoiceProfit(allocated, products, selected), [allocated, products, selected]);
   const set = <K extends keyof Header>(k: K, v: Header[K]) => {
     if (k === "tax_type" && typeof v === "string") {
       setLines(previous => previous.map(l => {
@@ -428,7 +431,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
                 <tbody ref={tbodyRef} onKeyDown={onGridKeyDown}>
                   {lines.map((l, i) => {
                     return (
-                      <tr key={i} onClick={() => setSelected(i)} onDoubleClick={() => { if (l.product_id) openProductEdit(i); }} onContextMenu={e => { if (!l.product_id) return; e.preventDefault(); setSelected(i); setProductMenu({ row: i, x: e.clientX, y: e.clientY }); }} className={`border-b border-border ${selected === i ? "bg-primary/10" : ""}`}>
+                      <tr key={i} onFocus={() => setSelected(i)} onClick={() => setSelected(i)} onDoubleClick={() => { if (l.product_id) openProductEdit(i); }} onContextMenu={e => { if (!l.product_id) return; e.preventDefault(); setSelected(i); setProductMenu({ row: i, x: e.clientX, y: e.clientY }); }} className={`border-b border-border ${selected === i ? "bg-primary/10" : ""}`}>
                         <InvoiceEntryCells kind={kind} line={l} row={i} taxType={h.tax_type} calculated={allocated[i]} update={patch => updateLine(i, patch)} barcode={value => onBarcode(i, value)} search={{ open: (col, el) => openSuggest(i, el, col), keyDown: (col, e) => onSearchKeyDown(i, col, e), close: () => setSuggest(s => s?.row === i && s.col !== "item" ? null : s) }} item={
                           <Input aria-label={`Item Name row ${i + 1}`} className={cellInput} data-row={i} data-col="item" autoComplete="off" placeholder="Search item…" value={l.item_name}
                             onFocus={e => openSuggest(i, e.currentTarget)}
@@ -463,7 +466,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
                 <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2"><span>Round Off</span><Input aria-label="Round Off" readOnly className="h-8 text-right text-xs" value={t.round_off.toFixed(2)}/></div>
                 <div className="grid grid-cols-[minmax(0,1fr)_7rem] items-center gap-2"><span>Total Value</span><Input aria-label="Total Value" readOnly className="h-8 text-right text-xs" value={t.total_value.toFixed(2)}/></div>
               </TabsContent>
-              {isSale && <TabsContent value="misc" className="space-y-3 p-3 text-xs"><Field label="Ref No"><Input value={h.ref_no} onChange={e => set("ref_no", e.target.value)}/></Field><Field label="Total Value"><Input readOnly value={t.total_value.toFixed(2)}/></Field><Field label="Total Discount"><Input readOnly value={t.discount.toFixed(2)}/></Field></TabsContent>}
+              {isSale && <TabsContent value="misc" className="min-h-0 overflow-y-auto space-y-3 p-3 text-xs"><InvoiceProfitPanel product={profit.product} bill={profit.bill}/><Field label="Ref No"><Input value={h.ref_no} onChange={e => set("ref_no", e.target.value)}/></Field><Field label="Total Value"><Input readOnly value={t.total_value.toFixed(2)}/></Field><Field label="Total Discount"><Input readOnly value={t.discount.toFixed(2)}/></Field></TabsContent>}
               <TabsContent value="settings" className="space-y-3 p-3"><Button variant="outline" onClick={() => resetColumnWidths(widthKey)}><Columns3 className="h-4 w-4"/>Reset columns</Button><p className="text-xs text-muted-foreground">Round Off: AUTO</p></TabsContent>
               <div className="invoice-bill-amount mt-auto bg-primary px-4 py-4 text-right font-display text-3xl font-bold tabular-nums text-primary-foreground">{money(t.net_total)}</div>
             </Tabs>

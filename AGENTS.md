@@ -31,4 +31,5 @@
 - Maintain numbered Setup scripts in a single browser-safe registry with prerequisites so copy and download expose the same ordered updates.
 - Render invoice product suggestions through a body portal with viewport-bounded positioning so transformed and scroll-clipped workspace ancestors cannot hide results.
 - Use shared decimal-text invoice inputs that retain typed zeros and publish unrounded numeric rates for live calculations; round monetary totals only at existing accounting boundaries.
+- Keep invoice Misc gross-profit presentation read-only, using allocated taxable sales and current tax-exclusive product-master costs with unit conversion; never change posting or ledger totals for this display.
 - Expose only the earliest company's logo through public_shop_brand and serve a padded square PNG through the public brand-icon endpoint; a stable primary-company identity prevents private workspace switching from changing the site favicon.
