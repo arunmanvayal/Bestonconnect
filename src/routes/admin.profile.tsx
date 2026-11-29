@@ -2,7 +2,7 @@ import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Building2, Check, ImagePlus, LogOut, Plus, Trash2 } from "lucide-react";
+import { Building2, Check, ImagePlus, QrCode, LogOut, Plus, Trash2 } from "lucide-react";
 import { AppLayout } from "@/components/AppLayout";
 import { SupabaseGate } from "@/components/SupabaseGate";
 import { useSupabase } from "@/lib/supabase";
@@ -93,6 +93,13 @@ function ProfilePage() {
     setForm((f) => ({ ...f, logo: url }));
   };
 
+  const onQr = async (file?: File) => {
+    if (!file) return;
+    if (!file.type.startsWith("image/")) { toast.error("Choose an image file"); return; }
+    const url = await logoToDataUrl(file, 600);
+    setForm((f) => ({ ...f, qr_code: url }));
+  };
+
   const field = (g: "business" | "bank" | "invoice") => COMPANY_FIELDS.filter((f) => f.group === g).map((f) => (
     <div key={f.key} className={f.multiline ? "sm:col-span-2" : ""}>
       <Label className="mb-1.5 block text-xs">{f.label}</Label>
@@ -159,6 +166,16 @@ function ProfilePage() {
                 <div className="flex gap-2">
                   <Button asChild variant="outline" size="sm"><label className="cursor-pointer">Upload<input type="file" accept="image/*" className="hidden" onChange={(e) => onLogo(e.target.files?.[0])} /></label></Button>
                   {form.logo && <Button variant="ghost" size="sm" onClick={() => setForm({ ...form, logo: "" })}>Remove</Button>}
+                </div>
+              </div>
+              <div className="grid h-24 w-24 place-items-center overflow-hidden rounded-2xl border bg-white">
+                {form.qr_code ? <img src={form.qr_code} alt="Payment QR code" className="h-full w-full object-contain p-1" /> : <QrCode className="h-6 w-6 text-muted-foreground" />}
+              </div>
+              <div className="space-y-2">
+                <Label className="block text-xs">Payment QR code (printed on sales invoices)</Label>
+                <div className="flex gap-2">
+                  <Button asChild variant="outline" size="sm"><label className="cursor-pointer">Upload QR<input type="file" accept="image/*" className="hidden" onChange={(e) => { void onQr(e.target.files?.[0]); e.target.value = ""; }} /></label></Button>
+                  {form.qr_code && <Button variant="ghost" size="sm" onClick={() => setForm({ ...form, qr_code: "" })}>Remove</Button>}
                 </div>
               </div>
             </div>

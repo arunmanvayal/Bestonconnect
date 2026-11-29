@@ -7,7 +7,7 @@ import { sessionIdentityChanged } from "./session-refresh";
 export type Company = {
   id: string; owner_id: string; name: string; logo: string; tagline: string; address: string; state: string;
   gstin: string; phone: string; email: string; website: string; bank_name: string; account_name: string;
-  account_no: string; ifsc: string; upi: string; terms: string; signature_label: string;
+  account_no: string; ifsc: string; upi: string; qr_code?: string; terms: string; signature_label: string;
 };
 
 export const COMPANY_FIELDS: Array<{ key: keyof Company; label: string; multiline?: boolean; group: "business" | "bank" | "invoice" }> = [

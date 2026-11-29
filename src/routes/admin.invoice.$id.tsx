@@ -180,13 +180,20 @@ function PrintInvoice() {
             <p className="text-[12px]">{amountInWords(inv.net_total)}</p>
             <p className="flex items-baseline gap-10"><span className="text-[12px]">Round Off :{fmt(inv.round_off)}</span><span className="text-[17px] font-semibold">Bill Amount : {fmt(inv.net_total)}</span></p>
           </div>
-          <div className="grid grid-cols-[minmax(0,1fr)_200px] gap-4 px-2 pb-2 pt-4">
+          <div className={`grid ${isSale && company.qr_code ? "grid-cols-[minmax(0,1fr)_auto_200px]" : "grid-cols-[minmax(0,1fr)_200px]"} gap-4 px-2 pb-2 pt-4`}>
             <dl className="grid grid-cols-[85px_minmax(0,1fr)] font-bold">
               <dt>A/C No</dt><dd>: {company.account_no}</dd>
               <dt>Bank Name</dt><dd className="uppercase">: {company.bank_name}</dd>
               <dt>Name</dt><dd className="uppercase">: {company.account_name}</dd>
               <dt>IFS CODE</dt><dd className="uppercase">: {company.ifsc}</dd>
             </dl>
+            {isSale && company.qr_code && (
+              <div className="flex flex-col items-center text-[9px] font-semibold">
+                <img src={company.qr_code} alt="Payment QR code" className="h-24 w-24 object-contain" />
+                <p>Scan to pay {fmt(inv.net_total)}</p>
+                {company.upi && <p className="font-normal">{company.upi}</p>}
+              </div>
+            )}
             <div className="flex flex-col items-end justify-between text-[11px] font-semibold">
               <p>For {company.name},</p>
               <p className="mt-10">{company.signature_label || "Authorised Signature"}</p>
