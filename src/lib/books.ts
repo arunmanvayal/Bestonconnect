@@ -256,3 +256,9 @@ export async function postStockMovement(sb: SupabaseClient, productId: string, t
 export async function postJournal(sb: SupabaseClient, entry: { entry_date: string; reference: string; description: string }, lines: Array<{ account_id: string; debit: number; credit: number }>) {
   return atomicSave<string>(sb, "post_financial_journal", { _entry: entry, _lines: lines });
 }
+
+/** Setup 19: batch stock count, archive/restore and duplicate merge in one transaction. */
+export async function stockBulk(sb: SupabaseClient, action: "count" | "archive" | "restore" | "merge", rows: Record<string, unknown>[], reason = "") {
+  try { return await atomicSave<number>(sb, "stock_bulk_maintenance", { _action: action, _rows: rows, _reason: reason }); }
+  catch (e) { if (e instanceof Error && /Financial transactions update/.test(e.message)) throw new Error("Run Setup 19 once on the Setup page to enable this stock tool."); throw e; }
+}

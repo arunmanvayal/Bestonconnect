@@ -1,13 +1,13 @@
 import { fetchAll } from "@/lib/data-transfer";
 import { ProductEditor } from "@/components/ProductEditor";
 import { matchesSearch } from "@/lib/search";
-import { barcodeSeries, duplicateStockIds, filterStock } from "@/lib/stock-maintenance";
+import { barcodeSeries, countChanges, duplicateGroups, duplicateStockIds, filterStock } from "@/lib/stock-maintenance";
 import { createFileRoute } from "@tanstack/react-router";
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, Pencil, ListOrdered } from "lucide-react";
+import { Plus, Trash2, ArrowDownToLine, ArrowUpFromLine, SlidersHorizontal, Pencil, ListOrdered, ClipboardCheck, Archive, ArchiveRestore, Combine, Minus } from "lucide-react";
 import { toast } from "sonner";
-import { adjustStock, postStockMovement } from "@/lib/books";
+import { adjustStock, postStockMovement, stockBulk } from "@/lib/books";
 import { AppLayout } from "@/components/AppLayout";
 import { SupabaseGate, money } from "@/components/SupabaseGate";
 import { useSupabase } from "@/lib/supabase";
@@ -66,6 +66,11 @@ function StockInner() {
   const [moveNote, setMoveNote] = useState("");
   const [adj, setAdj] = useState<any | null>(null);
   const [adjForm, setAdjForm] = useState({ quantity: "", cost_price: "", unit_price: "", reason: "" });
+  const [audit, setAudit] = useState(false);
+  const [counts, setCounts] = useState<Record<string, string>>({});
+  const [countReason, setCountReason] = useState("Physical stock count");
+  const [mergeOpen, setMergeOpen] = useState(false);
+  const [keep, setKeep] = useState<Record<string, string>>({});
   const activeFormRef = useRef<HTMLFormElement>(null);
   const { shortcuts } = useWorkspacePreferences();
   const openAdjust = (p: any) => { setAdj(p); setAdjForm({ quantity: String(Number(p.quantity)), cost_price: String(Number(p.cost_price ?? 0)), unit_price: String(Number(p.unit_price)), reason: "" }); };
@@ -98,7 +103,8 @@ function StockInner() {
 
   useWorkspaceCommands({ save: () => activeFormRef.current?.requestSubmit(), addRow: () => setAddOpen(true), refresh: () => qc.invalidateQueries({ queryKey: ["products"] }) });
   const duplicates = duplicateStockIds(products);
-  const shown = filterStock<any>(products, filter, duplicates).filter(p => matchesSearch(search, p.name, p.sku, p.barcode, p.category, p.hsn));
+  const visible = products.filter((p: any) => filter === "archived" ? p.deactivated : !p.deactivated);
+  const shown = filterStock<any>(visible, filter === "archived" ? "all" : filter, duplicates).filter(p => matchesSearch(search, p.name, p.sku, p.barcode, p.category, p.hsn));
   const chosen = products.filter(p => selectedIds.has(p.id));
   const series = barcodeSeries(products);
   const snapshot = (p: any) => ({ id: p.id, quantity: p.quantity, old_barcode: p.barcode ?? "", old_sku: p.sku ?? "", old_name: p.name });
@@ -114,6 +120,16 @@ function StockInner() {
       toast.success(`${data} product${data === 1 ? "" : "s"} updated`);
       setMaintenance(null); setEdit(null); setSelectedIds(new Set()); await qc.invalidateQueries();
     } catch (e) { toast.error(e instanceof Error ? e.message : "Stock was not changed"); } finally { setBusy(false); }
+  };
+
+  const changes = countChanges<any>(products, counts);
+  const groups = duplicateGroups<any>(products.filter((p: any) => !p.deactivated));
+  const bump = (p: any, by: number) => setCounts(c => { const base = c[p.id]?.trim() ? Number(c[p.id]) : Number(p.quantity); return { ...c, [p.id]: String(Math.max(0, (Number.isFinite(base) ? base : 0) + by)) }; });
+  const bulk = async (action: "count" | "archive" | "restore" | "merge", rows: Record<string, unknown>[], done: string) => {
+    if (!supabase || !rows.length) return;
+    setBusy(true);
+    try { const n = await stockBulk(supabase, action, rows, countReason); toast.success(`${n} ${done}`); setSelectedIds(new Set()); if (action === "count") { setCounts({}); setAudit(false); } await qc.invalidateQueries(); }
+    catch (e) { toast.error(e instanceof Error ? e.message : "Stock was not changed"); } finally { setBusy(false); }
   };
 
   return (
@@ -136,13 +152,25 @@ function StockInner() {
 
       <Input aria-label="Search stock" placeholder="Search product, item code, barcode or HSN" value={search} onChange={e => setSearch(e.target.value)} />
       <div className="flex flex-wrap items-center gap-3">
-        <select aria-label="Stock filter" className="h-10 rounded-md border border-input bg-card px-3 text-sm" value={filter} onChange={e => { setFilter(e.target.value); setSelectedIds(new Set()); }}><option value="all">All stock</option><option value="zero">Zero stock</option><option value="positive">In stock</option><option value="negative">Negative stock</option><option value="duplicates">Duplicate item code / barcode</option></select>
+        <select aria-label="Stock filter" className="h-10 rounded-md border border-input bg-card px-3 text-sm" value={filter} onChange={e => { setFilter(e.target.value); setSelectedIds(new Set()); }}><option value="all">All stock</option><option value="zero">Zero stock</option><option value="positive">In stock</option><option value="negative">Negative stock</option><option value="duplicates">Duplicate item code / barcode</option><option value="archived">Archived products</option></select>
         <span className="text-sm text-muted-foreground">{shown.length} products · {selectedIds.size} selected</span>
         <Button variant="outline" disabled={!shown.length} onClick={() => setSelectedIds(new Set(shown.map(p => p.id)))}>Select filtered</Button>
         <Button variant="ghost" disabled={!selectedIds.size} onClick={() => setSelectedIds(new Set())}>Clear selection</Button>
         <Button variant="destructive" disabled={!chosen.length || chosen.some(p => Number(p.quantity) !== 0)} onClick={() => setMaintenance("delete")}><Trash2 className="h-4 w-4"/>Delete selected</Button>
         <Button variant="outline" disabled={!products.length} onClick={() => setMaintenance("barcodes")}><ListOrdered className="h-4 w-4"/>Barcode series</Button>
+        <Button variant={audit ? "default" : "outline"} onClick={() => { setAudit(a => !a); setCounts({}); }}><ClipboardCheck className="h-4 w-4"/>{audit ? "Close count" : "Count stock"}</Button>
+        {filter === "archived"
+          ? <Button variant="outline" disabled={busy || !chosen.length} onClick={() => void bulk("restore", chosen.map((p: any) => ({ id: p.id })), "products restored")}><ArchiveRestore className="h-4 w-4"/>Restore selected</Button>
+          : <Button variant="outline" disabled={busy || !chosen.length || chosen.some((p: any) => Number(p.quantity) !== 0)} title="Hide zero-stock products from billing and stock lists; old bills stay unchanged" onClick={() => { if (confirm(`Archive ${chosen.length} zero-stock products? They will be hidden from billing and can be restored later.`)) void bulk("archive", chosen.map((p: any) => ({ id: p.id, expected_quantity: Number(p.quantity) })), "products archived"); }}><Archive className="h-4 w-4"/>Archive selected</Button>}
+        <Button variant="outline" disabled={!groups.length} onClick={() => setMergeOpen(true)}><Combine className="h-4 w-4"/>Duplicates ({groups.length})</Button>
       </div>
+      {audit && <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-md border border-primary/40 bg-card p-3 shadow-sm">
+        <span className="text-sm font-medium">{changes.length} changed · +{changes.filter(c => c.diff > 0).reduce((a, c) => a + c.diff, 0)} / −{changes.filter(c => c.diff < 0).reduce((a, c) => a - c.diff, 0)}</span>
+        <Input aria-label="Count reason" className="w-64" value={countReason} onChange={e => setCountReason(e.target.value)} placeholder="Reason" />
+        <Button disabled={busy || !changes.length} onClick={() => void bulk("count", changes.map(c => ({ id: c.id, expected_quantity: c.expected_quantity, quantity: c.quantity })), "stock counts saved")}>{busy ? "Saving…" : "Save counts"}</Button>
+        <Button variant="ghost" disabled={busy} onClick={() => setCounts({})}>Reset</Button>
+        <span className="text-xs text-muted-foreground">Type the counted quantity or use − / +. Blank rows stay unchanged. Bills are not touched.</span>
+      </div>}
       <Card>
         <CardContent className="p-0">
           <Table>
@@ -173,7 +201,12 @@ function StockInner() {
                       <TableCell className="font-mono text-xs">{p.sku}</TableCell>
                       <TableCell className="font-mono text-xs">{p.barcode || "—"}</TableCell>
                       <TableCell className="font-medium">{p.name}</TableCell>
-                      <TableCell className="text-right">{Number(p.quantity)} {p.unit}</TableCell>
+                      <TableCell className="text-right">{audit ? <div className="flex items-center justify-end gap-1">
+                        <span className="mr-1 text-xs text-muted-foreground">{Number(p.quantity)}→</span>
+                        <Button type="button" variant="outline" size="icon" className="h-7 w-7" aria-label={`Reduce ${p.name}`} onClick={() => bump(p, -1)}><Minus className="h-3 w-3"/></Button>
+                        <Input aria-label={`Counted ${p.name}`} inputMode="decimal" className={`h-7 w-20 text-right ${counts[p.id]?.trim() && Number(counts[p.id]) !== Number(p.quantity) ? (Number(counts[p.id]) > Number(p.quantity) ? "border-emerald-500" : "border-amber-500") : ""}`} placeholder={String(Number(p.quantity))} value={counts[p.id] ?? ""} onChange={e => { const v = e.target.value; if (/^\d*(?:\.\d*)?$/.test(v)) setCounts(c => ({ ...c, [p.id]: v })); }} />
+                        <Button type="button" variant="outline" size="icon" className="h-7 w-7" aria-label={`Increase ${p.name}`} onClick={() => bump(p, 1)}><Plus className="h-3 w-3"/></Button>
+                      </div> : <>{Number(p.quantity)} {p.unit}</>}</TableCell>
                       <TableCell className="text-right">{money(p.unit_price)}</TableCell>
                       <TableCell className="text-right font-medium">{money(Number(p.quantity) * Number(p.unit_price))}</TableCell>
                       <TableCell>
@@ -213,6 +246,16 @@ function StockInner() {
         <p className="text-sm text-muted-foreground">{maintenance === "barcodes" ? "Every product receives a new barcode from 1 in product-name order. Existing printed barcode labels will need replacing. Item codes and bill numbers stay unchanged." : "Only zero-stock products with no business history and no active online listing can be deleted. If any selected product is protected, nothing is deleted."}</p>
         <div className="max-h-72 overflow-auto"><table className="w-full text-sm"><thead><tr className="text-left"><th className="p-2">Product</th><th className="p-2">Current barcode</th>{maintenance === "barcodes" && <th className="p-2">New barcode</th>}</tr></thead><tbody>{(maintenance === "barcodes" ? series : chosen.map(p => ({ id: p.id, name: p.name, old_barcode: p.barcode ?? "", barcode: "" }))).map(p => <tr key={p.id} className="border-t border-border"><td className="p-2">{p.name}</td><td className="p-2">{p.old_barcode || "—"}</td>{maintenance === "barcodes" && <td className="p-2 font-semibold">{p.barcode}</td>}</tr>)}</tbody></table></div>
         <div className="flex justify-end gap-2"><Button variant="outline" disabled={busy} onClick={() => setMaintenance(null)}>Cancel</Button><Button variant={maintenance === "delete" ? "destructive" : "default"} disabled={busy} onClick={() => { if (maintenance) void maintain(maintenance); }}>{busy ? "Please wait…" : maintenance === "barcodes" ? `Replace ${series.length} barcodes` : `Delete ${chosen.length} products`}</Button></div>
+      </DialogContent></Dialog>
+      <Dialog open={mergeOpen} onOpenChange={o => { if (!busy) setMergeOpen(o); }}><DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl"><DialogHeader><DialogTitle>Duplicate products</DialogTitle></DialogHeader>
+        <p className="text-sm text-muted-foreground">Pick the product to keep in each group. Merging moves the duplicate's stock into it and archives the duplicate. Old bills keep their original lines.</p>
+        {groups.map(g => { const kept = keep[g.key] ?? [...g.items].sort((a: any, b: any) => Number(b.quantity) - Number(a.quantity))[0].id; const k: any = g.items.find((i: any) => i.id === kept);
+          return <section key={g.key} className="space-y-2 border-t border-border pt-3"><h3 className="text-sm font-semibold">{g.key}</h3>
+            {g.items.map((i: any) => <div key={i.id} className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+              <input type="radio" name={g.key} aria-label={`Keep ${i.name}`} checked={i.id === kept} onChange={() => setKeep(m => ({ ...m, [g.key]: i.id }))}/>
+              <span className="min-w-0 truncate">{i.name} · <span className="font-mono text-xs">{i.sku || "—"} / {i.barcode || "—"}</span> · Stock {Number(i.quantity)}</span>
+              {i.id === kept ? <Badge variant="secondary">Keep</Badge> : <Button size="sm" variant="outline" disabled={busy || Number(i.quantity) < 0} onClick={() => { if (confirm(`Merge ${i.name} (stock ${Number(i.quantity)}) into ${k.name}?`)) void bulk("merge", [{ keep_id: k.id, remove_id: i.id, expected_keep: Number(k.quantity), expected_remove: Number(i.quantity) }], "duplicate merged"); }}>Merge into kept</Button>}
+            </div>)}</section>; })}
       </DialogContent></Dialog>
       <Dialog open={!!edit} onOpenChange={o => { if (!o) setEdit(null); }}><DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-4xl"><DialogHeader><DialogTitle>Edit Product</DialogTitle></DialogHeader><ProductEditor product={edit} onClose={()=>setEdit(null)}/></DialogContent></Dialog>
 

@@ -34,3 +34,4 @@
 - Keep invoice Misc gross-profit presentation read-only, using allocated taxable sales and current tax-exclusive product-master costs with unit conversion; never change posting or ledger totals for this display.
 - Use shared master-form Enter navigation for product, reference, party and account editors; advance enabled visible fields and submit only from the final field while preserving dropdown selection and native validation.
 - Expose only the earliest company's logo through public_shop_brand and serve a padded square PNG through the public brand-icon endpoint; a stable primary-company identity prevents private workspace switching from changing the site favicon.
+- Run batch stock counts, zero-stock archiving (via products.deactivated) and duplicate merges through the company-scoped stock_bulk_maintenance transaction with reviewed quantities; archive instead of deleting so bills and history stay intact.
