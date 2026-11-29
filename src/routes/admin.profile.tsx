@@ -59,6 +59,7 @@ function ProfilePage() {
       const { id, owner_id, ...rest } = form as Company & { created_at?: string };
       delete (rest as any).created_at;
       const { error } = await sb.from("companies").update(rest).eq("id", active!.id);
+      if (error && /qr_code/.test(error.message)) throw new Error("Run Setup 20 once on the Setup page to save the payment QR code.");
       if (error) throw error;
     },
     onSuccess: () => { toast.success("Company details saved"); qc.invalidateQueries({ queryKey: ["active-company"] }); qc.invalidateQueries({ queryKey: ["companies"] }); },
