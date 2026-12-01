@@ -63,9 +63,10 @@ begin
  select value into old_company from jsonb_array_elements((_backup->'tables'->>'companies')::jsonb) where value->>'id'=_source::text and value->>'owner_id'=uid::text;
  if old_company is null then raise exception 'Company not found in this owner backup'; end if;
  -- Temporary maps are transaction-local, not public recovery staging tables.
- create temporary table if not exists backup_row_map (tab text, old_id uuid,new_id uuid,primary key(tab,old_id)) on commit drop;
- create temporary table if not exists backup_rows (tab text,body jsonb) on commit drop;
- truncate pg_temp.backup_row_map,pg_temp.backup_rows;
+ -- Recreate rather than trust caller-created temp tables inside a privileged function.
+ drop table if exists pg_temp.backup_row_map,pg_temp.backup_rows;
+ create temporary table backup_row_map (tab text, old_id uuid,new_id uuid,primary key(tab,old_id)) on commit drop;
+ create temporary table backup_rows (tab text,body jsonb) on commit drop;
  insert into pg_temp.backup_row_map values('companies',_source,cid);
  foreach t in array wanted loop
   if t='companies' then continue; end if;
