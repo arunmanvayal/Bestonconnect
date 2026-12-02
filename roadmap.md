@@ -51,8 +51,8 @@
 - [x] Add Enter-to-next-field navigation and final-field submission across Masters editors; 18 tests and isolated Product Master keyboard/required-field checks passed.
 - [ ] Verify signed-in Masters saving with Enter (external owner authentication unavailable; isolated submission was intercepted to avoid business writes).
 
-- [ ] Add encrypted complete owner-company archive download, including managed product photos and precision-preserved rows.
-- [ ] Add inspected, non-destructive recovery into a separate company with atomic relational validation.
-- [ ] Add cloud/database backup and recovery guide plus downloadable scheduled backup script.
-- [ ] Validate archive integrity and isolated PostgreSQL recovery, then check Tools/Setup in the preview.
+- [x] Add encrypted complete owner-company archive download, including managed product photos and precision-preserved rows.
+- [x] Add inspected, non-destructive recovery into a separate company with atomic relational validation.
+- [x] Add cloud/database backup and recovery guide plus downloadable scheduled backup script.
+- [x] Validate archive integrity and isolated PostgreSQL recovery, then check Tools/Setup in the preview.
 - [ ] Activate external backups and verify live download/recovery (requires external owner access and Setup 21).

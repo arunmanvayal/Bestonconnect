@@ -121,11 +121,11 @@ grant execute on function public.business_backup_recover(jsonb,uuid,text,uuid) t
 -- Owner-wide read is necessary for an ALL-companies archive; writes stay company/recovery scoped.
 drop policy if exists "backup owner photo read" on storage.objects;
 create policy "backup owner photo read" on storage.objects for select to authenticated using (
- bucket_id='online-products' and exists(select 1 from companies c where c.id::text=(storage.foldername(name))[1] and c.owner_id=auth.uid())
+ bucket_id='online-products' and exists(select 1 from companies c where c.id::text=(storage.foldername(storage.objects.name))[1] and c.owner_id=auth.uid())
 );
 drop policy if exists "recovery photo insert" on storage.objects;
 create policy "recovery photo insert" on storage.objects for insert to authenticated with check (
- bucket_id='online-products' and exists(select 1 from backup_recoveries b where b.company_id::text=(storage.foldername(name))[1] and b.request_key::text=(storage.foldername(name))[2] and b.owner_id=auth.uid())
+ bucket_id='online-products' and exists(select 1 from backup_recoveries b where b.company_id::text=(storage.foldername(storage.objects.name))[1] and b.request_key::text=(storage.foldername(storage.objects.name))[2] and b.owner_id=auth.uid())
 );
 create or replace function public.business_backup_recover_photos(_company uuid,_request_key uuid,_images jsonb) returns void
 language plpgsql security definer set search_path=public,pg_temp as $fn$
