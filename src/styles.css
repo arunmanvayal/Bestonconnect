@@ -307,3 +307,31 @@
   .a4-sheet { width: 210mm; height: 297mm; margin: 0; box-shadow: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   [data-sonner-toaster] { display: none !important; }
 }
+
+/* Isolated party statement printing cannot change sales-invoice page sizing. */
+.party-ledger-print {
+  page: party-ledger;
+  --background: var(--invoice-paper);
+  --foreground: var(--invoice-ink);
+  --primary: var(--invoice-paper);
+  --primary-foreground: var(--invoice-ink);
+  --secondary: var(--invoice-paper);
+  --secondary-foreground: var(--invoice-ink);
+  --muted: var(--invoice-paper);
+  --muted-foreground: var(--invoice-ink);
+  --border: var(--invoice-ink);
+  background-image: none;
+  padding: 16px;
+}
+.party-ledger-print .ledger-scroll { overflow: visible; max-height: none; }
+.party-ledger-print table { min-width: 0; width: 100%; }
+.party-ledger-print thead, .party-ledger-print tfoot { position: static; }
+.party-ledger-print th, .party-ledger-print td { border: 1px solid var(--border); }
+@media print {
+  @page party-ledger { size: A4 landscape; margin: 10mm; }
+  .party-ledger-print { padding: 0; }
+  .party-ledger-print tr { break-inside: avoid; }
+  .party-ledger-print thead { display: table-header-group; }
+  .party-ledger-print tfoot { display: table-row-group; }
+  .party-ledger-print table { font-size: 9px; }
+}

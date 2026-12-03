@@ -1,4 +1,5 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ledgerSearch } from "@/lib/party-ledger";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2, Search, Pencil } from "lucide-react";
@@ -249,6 +250,7 @@ function CustomerDetail({ c }: { c: any }) {
   return (
     <div className="min-w-0 space-y-5">
       <DialogHeader><DialogTitle>{c.name}</DialogTitle></DialogHeader>
+      <Button variant="outline" asChild><Link to="/admin/ledger" search={ledgerSearch(c.id)}>View Ledger</Link></Button>
       <div className="grid gap-2 text-sm sm:grid-cols-2">
         {[["Company", c.company], ["Phone", c.phone], ["Email", c.email], ["Type", c.party_type ?? "customer"], ["Address", c.address], ["Notes", c.notes]].map(([k, v]) => (
           <div key={k}><span className="text-muted-foreground">{k}: </span><span className="font-medium">{v || "—"}</span></div>

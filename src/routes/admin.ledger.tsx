@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, type SearchSchemaInput } from "@tanstack/react-router";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Trash2 } from "lucide-react";
@@ -9,6 +9,8 @@ import { matchesSearch } from "@/lib/search";
 import { toast } from "sonner";
 import { postJournal } from "@/lib/books";
 import { fetchSearchRecords } from "@/lib/search-data";
+import { PartyLedgerPanel } from "@/components/PartyLedgerPanel";
+import { ledgerSearch } from "@/lib/party-ledger";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,12 +26,16 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/admin/ledger")({
+  validateSearch: (search: SearchSchemaInput & { view?: string; party?: string; from?: string; to?: string }) => {
+    const date = (v: unknown) => typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(new Date(v).getTime()) && new Date(v).toISOString().slice(0, 10) === v ? v : "";
+    return { view: search["view"] === "party" ? "party" : "journal", party: typeof search["party"] === "string" ? search["party"] : "", from: date(search["from"]), to: date(search["to"]) };
+  },
   head: () => ({
     meta: [
-      { title: "Ledger — BusinessDesk" },
-      { name: "description", content: "Double-entry journal ledger with debit and credit lines." },
-      { property: "og:title", content: "Ledger — BusinessDesk" },
-      { property: "og:description", content: "Double-entry journal ledger with debit and credit lines." },
+      { title: "Customer, Supplier & Journal Ledgers — Bestonconnect" },
+      { name: "description", content: "Date-filtered customer and supplier transactions with opening balances, debits, credits and running balances." },
+      { property: "og:title", content: "Customer, Supplier & Journal Ledgers — Bestonconnect" },
+      { property: "og:description", content: "Date-filtered customer and supplier transactions with opening balances, debits, credits and running balances." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -41,10 +47,18 @@ type Line = { account_id: string; debit: string; credit: string };
 const EMPTY_LINE: Line = { account_id: "", debit: "", credit: "" };
 
 function LedgerPage() {
+  const search = Route.useSearch();
+  const navigate = Route.useNavigate();
   return (
     <AppLayout>
       <SupabaseGate>
-        <LedgerInner />
+        <div className="min-w-0 space-y-5">
+          <nav aria-label="Ledger views" className="flex flex-wrap gap-2 print:hidden">
+            <Button variant={search.view === "party" ? "default" : "outline"} asChild><Link to="/admin/ledger" search={ledgerSearch(search.party)}>Customer / Supplier Ledger</Link></Button>
+            <Button variant={search.view === "journal" ? "default" : "outline"} asChild><Link to="/admin/ledger" search={{ ...search, view: "journal" }}>Journal</Link></Button>
+          </nav>
+          {search.view === "party" ? <PartyLedgerPanel filter={search} onApply={f => { void navigate({ search: { ...f, view: "party" } }); }} /> : <LedgerInner />}
+        </div>
       </SupabaseGate>
     </AppLayout>
   );

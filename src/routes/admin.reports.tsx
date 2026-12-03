@@ -2,7 +2,8 @@ import { gstReport, gstDetails } from "@/lib/financial-reports";
 import { fetchAll } from "@/lib/data-transfer";
 import { fetchSearchRecords } from "@/lib/search-data";
 import { matchesSearch } from "@/lib/search";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ledgerSearch } from "@/lib/party-ledger";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BarChart3, Download, Printer } from "lucide-react";
@@ -163,7 +164,8 @@ function ReportsInner() {
           <div className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-primary text-primary-foreground"><BarChart3 className="h-5 w-5" /></div>
           <div className="min-w-0"><h1 className="text-xl font-bold sm:text-2xl">Reports</h1><p className="truncate text-xs text-muted-foreground">All business reports in one place</p></div>
         </div>
-        <div className="flex gap-2 print:hidden">
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <Button variant="outline" size="sm" asChild><Link to="/admin/ledger" search={ledgerSearch()}>Party Ledger</Link></Button>
           <Button variant="outline" size="sm" onClick={csv}><Download className="h-4 w-4" /><span className="hidden sm:inline">Export</span></Button>
           <Button variant="outline" size="sm" onClick={() => window.print()}><Printer className="h-4 w-4" /><span className="hidden sm:inline">Print</span></Button>
         </div>
