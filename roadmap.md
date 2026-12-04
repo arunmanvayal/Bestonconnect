@@ -57,6 +57,6 @@
 - [x] Validate archive integrity and isolated PostgreSQL recovery, then check Tools/Setup in the preview.
 - [ ] Activate external backups and verify live download/recovery (requires external owner access and Setup 21).
 
-- [ ] Add customer/supplier ledger date selection and Apply, with chronological transactions, opening/closing balances, debit/credit totals, print and CSV export.
-- [ ] Add ledger access from Reports, Customers & Suppliers and Masters; verify calculations and the report controls.
+- [x] Add customer/supplier ledger date selection and Apply, with chronological transactions, opening/closing balances, debit/credit totals, print and CSV export.
+- [x] Add ledger access from Reports, Customers & Suppliers and Masters; 49 tests pass and isolated browser checks cover Apply, keyboard selection, CSV, A4 landscape print and 667px layout.
 - [ ] Verify customer/supplier ledger against signed-in live records (external owner session unavailable).
