@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { WorkspacePreferencesProvider } from "@/lib/workspace-preferences";
+import { registerOfflineWorker } from "@/lib/offline-pwa";
 
 function NotFoundComponent() {
   return (
@@ -125,6 +126,7 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  useEffect(() => { void registerOfflineWorker().catch(() => { /* Offline status reports readiness separately. */ }); }, []);
 
   return (
     <QueryClientProvider client={queryClient}>

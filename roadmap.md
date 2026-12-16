@@ -60,3 +60,9 @@
 - [x] Add customer/supplier ledger date selection and Apply, with chronological transactions, opening/closing balances, debit/credit totals, print and CSV export.
 - [x] Add ledger access from Reports, Customers & Suppliers and Masters; 49 tests pass and isolated browser checks cover Apply, keyboard selection, CSV, A4 landscape print and 667px layout.
 - [ ] Verify customer/supplier ledger against signed-in live records (external owner session unavailable).
+
+- [ ] Add guarded published-app offline caching and company/account-scoped local sales snapshots.
+- [ ] Add durable offline receipts, local printing and reviewed sync status with atomic official numbering (Setup 22).
+- [ ] Test offline stock, isolation, retries, printing and sync; review changes.
+- [ ] Activate Setup 22 and verify offline restart/sync on published desktop with owner sign-in.
+- [ ] Phase 2: expand offline support to Purchases and Masters (separate future phase).

@@ -13,6 +13,7 @@ import { STOCK_BULK_SQL } from "@/lib/stock-bulk-sql";
 import { PAYMENT_QR_SQL } from "@/lib/payment-qr-sql";
 import { PURCHASE_PRODUCT_SYNC_SQL, ALL_PRODUCTS_INCLUSIVE_18_SQL } from "@/lib/purchase-product-sync-sql";
 import { BACKUP_SQL } from "@/lib/backup-sql";
+import { OFFLINE_SALES_SQL } from "@/lib/offline-sales-sql";
 
 export const setupScripts = [
   { number: 1, title: "Core business tables", change: "Creates customers, accounts, stock and journal tables.", sql: SETUP_SQL },
@@ -36,6 +37,7 @@ export const setupScripts = [
   { number: 19, title: "Stock count, archive and duplicate merge", change: "Saves many counted stock quantities at once, archives zero-stock products with history, and merges a duplicate product's stock into the main product.", sql: STOCK_BULK_SQL },
   { number: 20, title: "Payment QR code on invoices", change: "Adds an uploadable payment QR code to each company; it prints on sales invoices.", sql: PAYMENT_QR_SQL },
   { number: 21, title: "Complete backup and separate-company recovery", change: "Adds owner-only consistent business snapshots, atomic recovery into a new company and protected photo recovery. Existing companies are never overwritten. Native automatic backups must be configured separately.", sql: BACKUP_SQL },
+  { number: 22, title: "Offline sales synchronization", change: "Synchronizes durable offline sales with atomic sequential RT numbers and payload-bound retries. Select the receipt's original company before syncing. Requires Setup 11.", sql: OFFLINE_SALES_SQL },
 ] as const;
 
 export function numberedSetupSql(script: typeof setupScripts[number]) {
