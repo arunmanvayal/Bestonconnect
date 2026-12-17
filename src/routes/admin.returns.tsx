@@ -65,7 +65,7 @@ function ReturnsInner() {
   });
 
   const term = q.toLowerCase().trim();
-  const found = invoices.filter((i: any) => matchesSearch(q, i.bill_no, i.party_name)).slice(0, 12);
+  const found = invoices.filter((i: any) => matchesSearch(q, i.bill_no, i.party_name, i.entry_details?.offline_temp_no)).slice(0, 12);
   useEffect(() => {
     resultsRef.current?.querySelector<HTMLElement>(`[data-index="${activeBillIndex}"]`)?.scrollIntoView({ block: "nearest" });
   }, [activeBillIndex, found.length]);

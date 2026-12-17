@@ -14,7 +14,7 @@ export function OfflineSalesStatus() {
   if (!offline) return null;
   const pending = offline.receipts.filter(r => r.status !== 'synced');
   return <>
-    <div className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-1 text-xs print:hidden">
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border bg-muted/40 px-3 py-1 text-xs print:hidden">
       <span role="status" className={!offline.online ? 'font-semibold text-destructive' : 'font-semibold text-primary'}>{offline.online ? 'Online' : 'Offline'} · {pending.length} waiting to sync</span>
       <span className="text-muted-foreground">{offline.snapshot ? `Local data: ${new Date(offline.snapshot.savedAt).toLocaleString()}` : 'Prepare this desktop before going offline'}</span>
       <Button size="sm" variant="outline" disabled={!offline.online || offline.busy} onClick={() => { void offline.prepare().then(() => toast.success('Offline sales data ready')).catch(() => {}); }}>Prepare offline sales</Button>

@@ -59,7 +59,7 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
           rows.push(...(data ?? [])); if ((data?.length ?? 0) < 1000) return rows;
         }
       };
-      const [products, parties, fresh] = await Promise.all([all('products'), all('customers'), sb.from('companies').select('*').eq('id', company.id).single().abortSignal(AbortSignal.timeout(15000))]);
+      const [products, parties, fresh] = await Promise.all([all('products'), all('customers'), sb.from('companies').select('*').eq('id', company.id).abortSignal(AbortSignal.timeout(15000)).single()]);
       if (fresh.error || !fresh.data || fresh.data.owner_id !== owner) throw new Error('Could not verify company ownership');
       if (identity.current !== scope) throw new Error('Company changed. Prepare offline sales again.');
       await storeSnapshot({ key: scope, owner, company: fresh.data, products, parties, savedAt: new Date().toISOString() });
@@ -73,6 +73,7 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
   };
   const sync = async () => {
     if (!sb || !owner || !companyId || !navigator.onLine) return;
+    if (!(await readReceipts(owner, companyId)).some(r => r.status !== 'synced')) return;
     setBusy(true); setError('');
     try { await locked(async () => {
       const { data: verified, error: authError } = await sb.auth.getUser();
@@ -102,7 +103,7 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
       if (!navigator.onLine) { setOnline(false); return; }
       checking = true;
       try {
-        const { error } = await sb.from('companies').select('id').eq('id', companyId).single().abortSignal(AbortSignal.timeout(6000));
+        const { error } = await sb.from('companies').select('id').eq('id', companyId).abortSignal(AbortSignal.timeout(6000)).single();
         if (!alive) return;
         setOnline(!error);
         if (!error) await sync();
@@ -121,5 +122,5 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
     const receipt = await queueOfflineSale(owner, companyId, h, lines);
     await reload(); notify(); return receipt;
   };
-  return <Context.Provider value={{ online, snapshot, receipts, busy, error, prepare, sync, reload, queue }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ online, snapshot: snapshot?.key === scope ? snapshot : undefined, receipts: receipts.filter(r => offlineScope(r.owner, r.companyId) === scope), busy, error, prepare, sync, reload, queue }}>{children}</Context.Provider>;
 }

@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useSupabase } from "./supabase";
 import { sessionIdentityChanged } from "./session-refresh";
+import { readSnapshot } from "./offline-sales";
 
 export type Company = {
   id: string; owner_id: string; name: string; logo: string; tagline: string; address: string; state: string;
@@ -49,6 +50,13 @@ export function useSession(): Session | null | undefined {
       setSession(s);
     };
 
+    // The saved signed-in identity may be read offline; all server writes still verify auth.
+    if (!navigator.onLine) {
+      try {
+        const saved = JSON.parse(localStorage.getItem("businessdesk.auth") ?? "null") as Session | null;
+        if (saved?.user?.id && saved.access_token) receive(saved);
+      } catch { /* No usable saved session. */ }
+    }
     sb.auth.getSession().then(({ data }) => {
       if (identity.current === undefined) receive(data.session);
     });
@@ -66,7 +74,8 @@ export function useSession(): Session | null | undefined {
   return session;
 }
 
-export async function fetchActiveCompany(sb: SupabaseClient): Promise<Company | null> {
+export async function fetchActiveCompany(sb: SupabaseClient, owner?: string): Promise<Company | null> {
+  if (!navigator.onLine && owner) return (await readSnapshot(owner))?.company ?? null;
   const { data: s, error } = await sb.from("user_settings").select("active_company_id").maybeSingle();
   if (error) throw error;
   if (s?.active_company_id) {
@@ -84,10 +93,12 @@ export function useActiveCompany() {
   const session = useSession();
   return useQuery({
     queryKey: ["active-company", session?.user.id],
-    queryFn: () => {
+    queryFn: async () => {
       if (!sb) throw new Error("Database connection is unavailable");
-      return fetchActiveCompany(sb);
+      try { return await fetchActiveCompany(sb, session?.user.id); }
+      catch (e) { const cached = session?.user.id ? await readSnapshot(session.user.id) : undefined; if (cached) return cached.company; throw e; }
     },
+    networkMode: "always",
     enabled: !!sb && !!session,
     staleTime: Infinity, // Keep company data stable
   });

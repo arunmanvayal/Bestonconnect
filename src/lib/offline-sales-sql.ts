@@ -17,6 +17,11 @@ begin
  if jsonb_typeof(_lines) is distinct from 'array' or jsonb_array_length(_lines)=0 then raise exception 'Add sale items'; end if;
  if exists(select 1 from jsonb_array_elements(_lines) l where nullif(l->>'product_id','') is null) then raise exception 'Offline sales require existing products'; end if;
  if nullif(_header->>'party_name','') is not null and nullif(_header->>'party_id','') is null then raise exception 'Select an existing customer before synchronizing'; end if;
+ if exists(select 1 from jsonb_array_elements(_lines) l join products p on p.id=(l->>'product_id')::uuid and p.company_id=cid
+   where (l->>'unit'=p.unit and coalesce((l->>'unit_factor')::numeric,1)<>1)
+   or (l->>'unit'=p.alt_unit and coalesce((l->>'unit_factor')::numeric,1)<>p.conv_factor)) then
+   raise exception 'Product unit conversion changed. Review this offline receipt before syncing';
+ end if;
  -- financial_begin holds the same company lock as every normal financial save.
  select greatest(1000,coalesce(max(substring(trim(bill_no) from 3)::numeric),1000))+1 into n
  from invoices where company_id=cid and kind='sale' and trim(bill_no) ~* '^RT[0-9]+$';

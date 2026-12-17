@@ -28,6 +28,9 @@ import { type Header, type Kind, type Line, postInvoice, updateInvoice, cancelIn
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useWorkspaceCommands, useWorkspacePreferences } from "@/lib/workspace-preferences";
+import { useOfflineSales } from "@/components/OfflineSalesProvider";
+import { OfflineSalesStatus, printLocalReceipt } from "@/components/OfflineSalesStatus";
+import { availableProducts, type OfflineReceipt } from "@/lib/offline-sales";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const emptyLine = (): Line => ({
@@ -66,6 +69,9 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
   const [productEdit, setProductEdit] = useState<{ row: number; product: any } | null>(null);
   const [productMenu, setProductMenu] = useState<{ row: number; x: number; y: number } | null>(null);
   const isSale = kind === "sale";
+  const offline = useOfflineSales();
+  const offlineMode = isSale && !!offline && !offline.online;
+  const lastLocalReceipt = useRef<OfflineReceipt | null>(null);
   const { shortcuts, columnWidths, setColumnWidths, resetColumnWidths } = useWorkspacePreferences();
   const partyRef = useRef<HTMLInputElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
@@ -73,8 +79,9 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
   const defaultWidths = invoiceWidths(kind);
   const widths = columnWidths[widthKey] ?? defaultWidths;
 
-  const { data: products = [], error: productError, isPending: productsPending } = useQuery({
+  const { data: liveProducts = [], error: productError, isPending: productsPending } = useQuery({
     queryKey: ["products"],
+    enabled: !offlineMode,
     queryFn: async () => {
       if (!sb) throw new Error("Database connection unavailable");
       const data = await fetchAll(sb, "products"); const error = null;
@@ -82,12 +89,14 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
       return data as any[];
     },
   });
-  const { data: parties = [] } = useQuery({
+  const { data: liveParties = [] } = useQuery({
     queryKey: ["customers"],
+    enabled: !offlineMode,
     queryFn: async () => sb ? fetchAll(sb, "customers") : [],
   });
   const { data: invoices = [], error: invError } = useQuery({
     queryKey: ["invoices", kind],
+    enabled: !offlineMode,
     queryFn: async () => {
       if (!sb) throw new Error("Database connection unavailable");
       const { data, error } = await sb.from("invoices").select("*").eq("kind", kind).order("created_at", { ascending: false }).limit(20);
@@ -98,13 +107,15 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
 
   const { data: nextNo } = useQuery({
     queryKey: ["invoice-next-number", kind],
-    enabled: !!sb,
+    enabled: !!sb && !offlineMode,
     queryFn: () => {
       if (!sb) throw new Error("Database connection unavailable");
       return fetchNextInvoiceNumber(sb, kind);
     },
   });
-  const billNo = h.bill_no || nextNo || "";
+  const products = isSale ? availableProducts(offlineMode ? offline?.snapshot?.products ?? [] : liveProducts, offline?.receipts ?? []) : liveProducts;
+  const parties = offlineMode ? offline?.snapshot?.parties ?? [] : liveParties;
+  const billNo = h.bill_no || (offlineMode ? "OFF — assigned on save" : nextNo) || "";
   const allocated = useMemo(() => allocatedInvoiceLines(lines, h), [lines, h]);
   const t = useMemo(() => totals(lines, h), [lines, h]);
   const profit = useMemo(() => invoiceProfit(allocated, products, selected), [allocated, products, selected]);
@@ -137,6 +148,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
     });
 
   const openProductEdit = (row: number) => {
+    if (offlineMode) { toast.info("Product editing is online-only in Phase 1"); return; }
     setProductMenu(null);
     const product = products.find((p: any) => p.id === lines[row]?.product_id);
     if (!product) { toast.info("Select a product in this row first"); return; }
@@ -271,6 +283,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
   const reset = () => { setH(emptyHeader(kind)); setLines([emptyLine()]); setSelected(null); setEditingId(null); setMatchingBills([]); setMatchingBillIndex(0); };
 
   const loadBill = async (no?: string, invoiceId?: string) => {
+    if (offlineMode) { toast.info("Use Local receipts to view and print offline sales. Saved bill editing is online-only."); return; }
     if (!sb) return;
     const q = (no ?? lookup).trim();
     if (!q) { toast.info("Type a bill number"); return; }
@@ -279,7 +292,10 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
     setLoadingBill(true);
     try {
     const search = sb.from("invoices").select("*").eq("kind", kind);
-    const { data: inv, error } = await (invoiceId ? search.eq("id", invoiceId) : search.ilike("bill_no", q.replace(/[\\%_]/g, "\\$&"))).order("created_at", { ascending: false });
+    const found = await (invoiceId ? search.eq("id", invoiceId) : search.ilike("bill_no", q.replace(/[\\%_]/g, "\\$&"))).order("created_at", { ascending: false });
+    const { data: inv, error } = !invoiceId && isSale && !found.error && !found.data?.length
+      ? await sb.from("invoices").select("*").eq("kind", "sale").eq("entry_details->>offline_temp_no", q).order("created_at", { ascending: false })
+      : found;
     if (error) throw error;
     if (inv && inv.length > 1) { setMatchingBills(inv); setMatchingBillIndex(0); return; }
     setMatchingBills([]);
@@ -309,6 +325,13 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
 
   const save = useMutation({
     mutationFn: async () => {
+      if (offlineMode) {
+        if (editingId) throw new Error("Saved bill editing is online-only");
+        if (!offline?.snapshot) throw new Error("Prepare offline sales while online first");
+        const receipt = await offline.queue(h, lines);
+        lastLocalReceipt.current = receipt;
+        return { id: receipt.id, number: receipt.tempNo, local: true };
+      }
       if (!sb) throw new Error("Database connection unavailable");
       if (editingId) {
         if (!confirm(`Update bill ${billNo}? Stock and ledger will be recalculated.`)) throw new Error("Update cancelled");
@@ -327,7 +350,13 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
       const id = await postInvoice(sb, kind, { ...h, bill_no: number }, lines);
       return { id, number };
     },
-    onSuccess: ({ id, number }) => {
+    onSuccess: ({ id, number, local }: { id: string; number: string; local?: boolean }) => {
+      if (local) {
+        lastSavedId.current = null;
+        toast.success(`Receipt ${number} saved on this desktop — awaiting sync`, { action: { label: "Print A4", onClick: () => { if (lastLocalReceipt.current) void printLocalReceipt(lastLocalReceipt.current); } } });
+        reset(); return;
+      }
+      lastLocalReceipt.current = null;
       lastSavedId.current = id;
       toast.success(`${isSale ? "Sales" : "Purchase"} invoice ${number} ${editingId ? "updated" : "saved"} — stock and ledger updated`, {
         action: { label: "Print A4", onClick: () => window.open(`/admin/invoice/${id}?print=1`, "_blank") },
@@ -341,6 +370,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
   const lastSavedId = useRef<string | null>(null);
   const cancelBill = useMutation({
     mutationFn: async () => {
+      if (offlineMode) throw new Error("Cancellation of saved bills is online-only");
       if (!sb || !editingId) throw new Error("Open a saved bill first");
       if (!confirm(`Cancel bill ${billNo}? It will be removed and stock and ledger reversed. This cannot be undone.`)) return false;
       await cancelInvoice(sb, editingId); return true;
@@ -349,6 +379,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
     onError: (e: any) => toast.error(e.message ?? "Could not cancel bill"),
   });
   const printInvoice = () => {
+    if (lastLocalReceipt.current) { void printLocalReceipt(lastLocalReceipt.current); return; }
     if (!lastSavedId.current) { toast.info("Save the bill first, then print it on A4"); return; }
     window.open(`/admin/invoice/${lastSavedId.current}?print=1`, "_blank");
   };
@@ -379,7 +410,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
     window.addEventListener("pointerup", onUp);
   };
 
-  if (invError) {
+  if (invError && !offlineMode) {
     return (
       <div className="max-w-lg rounded-lg border border-destructive/40 bg-destructive/10 p-6 text-sm">
         <p className="font-semibold text-foreground">Invoice tables not found</p>
@@ -392,6 +423,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
   const mrpValue = lines.reduce((sum, l) => sum + (l.mrp ?? 0) * l.quantity, 0);
   return (
     <div className="entry-workspace invoice-entry-window">
+      {isSale && <OfflineSalesStatus />}
       <div className="invoice-entry-title grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 border-b border-border px-3">
         <div className="flex min-w-0 items-center gap-2"><FileText className="h-4 w-4 shrink-0 text-primary"/><h1 className="truncate text-sm font-semibold">{isSale ? "Retail Invoice" : "Purchase Invoice"}</h1></div>
         <div className="flex shrink-0 items-center gap-1">
@@ -548,6 +580,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
         {productEdit && <ProductEditor product={productEdit.product} onClose={() => void closeProductEdit()} />}
       </DialogContent></Dialog>
       <InvoicePartyDialog open={partyOpen} onOpenChange={setPartyOpen} kind={kind} parties={parties} initialName={h.party_name} onSelect={selectParty} onSave={async draft => {
+        if (offlineMode) throw new Error("Customer creation is online-only in Phase 1. Select an existing customer.");
         if (!sb) throw new Error("Database connection unavailable");
         const party = await saveInvoiceParty(sb, kind, draft);
         qc.setQueryData<any[]>(["customers"], previous => [...(previous ?? []).filter(p => p.id !== party.id), party]);

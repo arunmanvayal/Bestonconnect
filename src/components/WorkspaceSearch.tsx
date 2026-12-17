@@ -31,7 +31,7 @@ export function WorkspaceSearch({ compact = false }: { compact?: boolean }) {
   const groups = [
     { label: "Customers & suppliers", to: "/admin/customers", records: (data?.customers ?? []).filter(c => matchesSearch(search, c.name, c.code, c.company, c.phone, c.email, c.gstin)).map(c => ({ id: c.id, title: c.name, detail: [c.code, c.phone].filter(Boolean).join(" · ") })) },
     { label: "Products", to: "/admin/stock", records: (data?.products ?? []).filter(p => matchesSearch(search, p.name, p.sku, p.barcode, p.category, p.hsn)).map(p => ({ id: p.id, title: p.name, detail: [p.sku, p.barcode].filter(Boolean).join(" · ") })) },
-    { label: "Invoices", to: "/admin/invoice/$id", records: (data?.invoices ?? []).filter(i => matchesSearch(search, i.bill_no, i.party_name, i.contact, i.ref_no)).map(i => ({ id: i.id, title: i.bill_no, detail: [i.party_name, i.bill_date].filter(Boolean).join(" · ") })) },
+    { label: "Invoices", to: "/admin/invoice/$id", records: (data?.invoices ?? []).filter(i => matchesSearch(search, i.bill_no, i.party_name, i.contact, i.ref_no, i.entry_details?.offline_temp_no)).map(i => ({ id: i.id, title: i.bill_no, detail: [i.party_name, i.bill_date, i.entry_details?.offline_temp_no].filter(Boolean).join(" · ") })) },
   ];
   return <>
     <Button variant="ghost" size={compact ? "icon" : "default"} aria-label="Search customers, invoices and products" onClick={() => setOpen(true)} className={compact ? "shrink-0" : "min-w-0 justify-start text-muted-foreground"}><Search className="h-4 w-4 shrink-0"/>{!compact && <span className="truncate">Search customers, invoices, products…</span>}</Button>
