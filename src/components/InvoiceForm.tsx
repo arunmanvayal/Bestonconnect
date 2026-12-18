@@ -318,20 +318,22 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
       return { unit_factor: Number(i.entry_details?.unit_factor || 1), main_unit: i.entry_details?.main_unit ?? p?.unit, alt_unit: i.entry_details?.alt_unit ?? p?.alt_unit, conv_factor: Number(i.entry_details?.conv_factor ?? p?.conv_factor ?? 1), product_id: i.product_id, item_name: i.item_name, barcode: i.entry_details?.barcode ?? p?.barcode ?? "", sku: i.entry_details?.sku ?? p?.sku ?? "", serial_no: i.entry_details?.serial_no ?? "", mrp: Number(i.entry_details?.mrp ?? p?.mrp) || 0, sale_price: Number(i.entry_details?.sale_price ?? p?.unit_price) || 0, unit: i.unit || "pcs", quantity: Number(i.quantity), free_qty: Number(i.free_qty) || 0,
         rate: Number(i.rate), discount: Number(i.discount) || 0, gst_rate: Number(i.gst_rate), profit_pct: Number(i.entry_details?.profit_pct) || 0, tax_incl: !!(i.entry_details?.tax_incl ?? (p ? (isSale ? p.sale_tax_incl : p.purchase_tax_incl) : false)) };
     }).concat([emptyLine()]));
-    setEditingId(bill.id); lastSavedId.current = bill.id; setLookup(""); setSelected(null); setSuggest(null);
+    setEditingId(bill.id); lastSavedId.current = bill.id; lastLocalReceipt.current = null; setLookup(""); setSelected(null); setSuggest(null);
     } catch (e) { toast.error(e instanceof Error ? e.message : "Could not load bill"); }
     finally { setLoadingBill(false); }
   };
 
   const save = useMutation({
+    networkMode: isSale ? "always" : "online",
     mutationFn: async () => {
-      if (offlineMode) {
+      if (isSale && (offlineMode || !navigator.onLine)) {
         if (editingId) throw new Error("Saved bill editing is online-only");
         if (!offline?.snapshot) throw new Error("Prepare offline sales while online first");
         const receipt = await offline.queue(h, lines);
         lastLocalReceipt.current = receipt;
         return { id: receipt.id, number: receipt.tempNo, local: true };
       }
+      if (!navigator.onLine) throw new Error("Official bill updates are online-only");
       if (!sb) throw new Error("Database connection unavailable");
       if (editingId) {
         if (!confirm(`Update bill ${billNo}? Stock and ledger will be recalculated.`)) throw new Error("Update cancelled");
@@ -379,7 +381,7 @@ export function InvoiceForm({ kind }: { kind: Kind }) {
     onError: (e: any) => toast.error(e.message ?? "Could not cancel bill"),
   });
   const printInvoice = () => {
-    if (lastLocalReceipt.current) { void printLocalReceipt(lastLocalReceipt.current); return; }
+    if (lastLocalReceipt.current) { const current = offline?.receipts.find(r => r.id === lastLocalReceipt.current?.id) ?? lastLocalReceipt.current; void printLocalReceipt(current); return; }
     if (!lastSavedId.current) { toast.info("Save the bill first, then print it on A4"); return; }
     window.open(`/admin/invoice/${lastSavedId.current}?print=1`, "_blank");
   };
