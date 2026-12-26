@@ -25,6 +25,7 @@ export function OfflineSalesStatus() {
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85dvh] overflow-auto sm:max-w-4xl"><DialogTitle>Offline sales &amp; synchronization</DialogTitle>
       <p className="text-sm text-muted-foreground">Offline receipts get official RT numbers after sync. Other counters may change stock; conflicts wait here for review. Never recreate an uncertain receipt. Sync works while the app is open and the original company is selected.</p>
       <p className="text-sm text-muted-foreground">Use a trusted desktop and the same browser profile. Do not clear browser data, sign out, or uninstall before syncing. Local receipts are not a replacement for encrypted backups. Offline startup works only on the published site after an online visit to Sales.</p>
+      <a href="/downloads/beston-offline-sales-guide.md" download className="text-sm font-semibold text-primary underline">Download offline sales guide</a>
       {!offline.receipts.length && <p>No local receipts yet.</p>}
       {offline.receipts.map(r => <div key={r.id} className="grid gap-2 border-b border-border py-3 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0"><p className="font-semibold">{r.tempNo}{r.officialNo ? ` → ${r.officialNo}` : ''}</p><p className="text-sm">{r.header.bill_date} · {r.header.party_name || 'Walk-in'} · {r.status === 'synced' ? 'Synced' : r.status === 'blocked' ? 'Needs review — not synced' : 'Waiting to sync'}</p>{r.error && <p className="text-sm text-destructive">{r.error}</p>}</div>

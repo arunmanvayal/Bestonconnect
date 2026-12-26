@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { WorkspacePreferencesProvider } from "@/lib/workspace-preferences";
 import { registerOfflineWorker } from "@/lib/offline-pwa";
+import { readSnapshot } from "@/lib/offline-sales";
 
 function NotFoundComponent() {
   return (
@@ -126,7 +127,20 @@ function RootShell({ children }: { children: ReactNode }) {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
   useEffect(() => { void registerOfflineWorker().catch(() => { /* Offline status reports readiness separately. */ }); }, []);
+  useEffect(() => {
+    const openOfflineCounter = async () => {
+      if (navigator.onLine || window.location.pathname !== "/") return;
+      try {
+        const saved = JSON.parse(localStorage.getItem("businessdesk.auth") ?? "null");
+        if (saved?.user?.id && saved.access_token && await readSnapshot(saved.user.id)) await router.navigate({ to: "/admin/sales" });
+      } catch { /* Guests and unprepared desktops keep the public storefront. */ }
+    };
+    void openOfflineCounter();
+    window.addEventListener("offline", openOfflineCounter);
+    return () => window.removeEventListener("offline", openOfflineCounter);
+  }, [router]);
 
   return (
     <QueryClientProvider client={queryClient}>

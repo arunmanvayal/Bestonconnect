@@ -4,6 +4,7 @@ import { useSupabase } from '@/lib/supabase';
 import { useActiveCompany, useSession } from '@/lib/company';
 import { readSnapshot, storeSnapshot, readReceipts, markReceipt, confirmReceipt, queueOfflineSale, offlineScope, type OfflineSnapshot, type OfflineReceipt } from '@/lib/offline-sales';
 import type { Header, Line } from '@/lib/books';
+import { prepareOfflineAppShell } from '@/lib/offline-pwa';
 
 const Context = createContext<{
   online: boolean; snapshot: OfflineSnapshot | undefined; receipts: OfflineReceipt[]; busy: boolean; error: string;
@@ -66,6 +67,7 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
       // Preload the local print route's browser chunks while there is a connection.
       const { preloadOfflinePrint } = await import('@/lib/offline-print');
       await preloadOfflinePrint();
+      await prepareOfflineAppShell();
       await reload(); setOnline(true); notify();
       void navigator.storage?.persist?.();
     }); } catch (e) { setError(e instanceof Error ? e.message : 'Offline preparation failed'); throw e; }

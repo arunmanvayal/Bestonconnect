@@ -61,8 +61,8 @@
 - [x] Add ledger access from Reports, Customers & Suppliers and Masters; 49 tests pass and isolated browser checks cover Apply, keyboard selection, CSV, A4 landscape print and 667px layout.
 - [ ] Verify customer/supplier ledger against signed-in live records (external owner session unavailable).
 
-- [ ] Add guarded published-app offline caching and company/account-scoped local sales snapshots.
-- [ ] Add durable offline receipts, local printing and reviewed sync status with atomic official numbering (Setup 22).
-- [ ] Test offline stock, isolation, retries, printing and sync; review changes.
+- [x] Add guarded published-app offline caching and company/account-scoped local sales snapshots.
+- [x] Add durable offline receipts, local printing and reviewed sync status with atomic official numbering (Setup 22).
+- [x] Test offline stock, isolation, retries, printing and sync; independent review findings fixed. Running Sales browser checks use synthetic records; external live data is untouched.
 - [ ] Activate Setup 22 and verify offline restart/sync on published desktop with owner sign-in.
 - [ ] Phase 2: expand offline support to Purchases and Masters (separate future phase).

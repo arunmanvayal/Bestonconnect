@@ -58,7 +58,7 @@ export async function queueOfflineSale(owner: string, companyId: string, h: Head
     const snapshot = await tx.objectStore('snapshots').get(offlineScope(owner, companyId));
     if (!snapshot) throw new Error('Prepare offline sales while online first');
     const prior = (await tx.objectStore('receipts').getAll()).filter(r => r.owner === owner && r.companyId === companyId);
-    const lines = validateOfflineSale(h, raw, availableProducts(snapshot.products, prior), snapshot.parties);
+    const lines = validateOfflineSale(h, raw, availableProducts(snapshot.products, prior), snapshot.parties).map(l => ({ ...l, hsn: snapshot.products.find(p => p.id === l.product_id)?.hsn ?? '' }));
     const device = String(await tx.objectStore('meta').get('device') ?? crypto.randomUUID().slice(0, 8).toUpperCase());
     const counterKey = `counter:${offlineScope(owner, companyId)}`;
     const counter = Number(await tx.objectStore('meta').get(counterKey) ?? 1000) + 1;

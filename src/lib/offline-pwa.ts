@@ -19,3 +19,18 @@ export async function registerOfflineWorker() {
     if (!await cache.match(location.pathname)) await cache.add(location.pathname);
   } catch { /* A later controlled online navigation will populate the cache. */ }
 }
+
+/** Cache the existing installed-app launch URL without changing its manifest identity. */
+export async function prepareOfflineAppShell() {
+  if (refuseOfflineWorker(window.location.hostname, import.meta.env.PROD, window.self !== window.top, new URLSearchParams(window.location.search).get("sw") === "off")) return;
+  if (!("serviceWorker" in navigator)) throw new Error("This browser cannot prepare offline startup. Use desktop Chrome or Edge.");
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    const registration = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Offline app files are not ready. Reconnect and prepare again.")), 30000); }),
+    ]);
+    const cache = await caches.open(`workbox-runtime-${registration.scope}`);
+    await cache.addAll(["/", "/admin/sales"]);
+  } finally { if (timer) clearTimeout(timer); }
+}

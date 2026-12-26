@@ -5,7 +5,12 @@ export async function preloadOfflinePrint() { /* Importing this module preloads 
 export function printOfflineReceipt(receipt: OfflineReceipt) {
   const popup = window.open('', '_blank');
   if (!popup) throw new Error('Allow pop-ups to print the offline receipt');
-  const css = [...document.querySelectorAll('link[rel="stylesheet"], style')].map(node => node.outerHTML).join('');
+  // Inline already-loaded rules: a new window must not fetch styles while offline.
+  const rules = [...document.styleSheets].flatMap(sheet => {
+    try { return [...sheet.cssRules].map(rule => rule.cssText); }
+    catch { return []; } // Cross-origin font CSS is optional; the local layout is not.
+  }).join('\n');
+  const css = `<style>${rules.replace(/<\/style/gi, '<\\/style')}</style>`;
   const html = renderToStaticMarkup(<InvoiceSheet data={offlinePrintData(receipt)} company={receipt.company} />);
   popup.document.open();
   popup.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Sales receipt</title>${css}</head><body>${html}</body></html>`);
