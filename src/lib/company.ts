@@ -4,6 +4,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useSupabase } from "./supabase";
 import { sessionIdentityChanged } from "./session-refresh";
 import { readSnapshot } from "./offline-sales";
+import { ACCESS_EVENT, localSession, accessLocked, onlineAccessRestored, savedOfflineFallback, type WorkspaceSession } from "./offline-access";
 
 export type Company = {
   id: string; owner_id: string; name: string; logo: string; tagline: string; address: string; state: string;
@@ -30,17 +31,17 @@ export const COMPANY_FIELDS: Array<{ key: keyof Company; label: string; multilin
 ];
 
 /** Current login session from the connected database (null = signed out, undefined = loading). */
-export function useSession(): Session | null | undefined {
+export function useSession(): WorkspaceSession | null | undefined {
   const sb = useSupabase();
   const qc = useQueryClient();
-  const [session, setSession] = useState<Session | null | undefined>(undefined);
+  const [session, setSession] = useState<WorkspaceSession | null | undefined>(undefined);
   const identity = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     if (!sb) return;
     let alive = true;
 
-    const receive = (s: Session | null) => {
+    const receive = (s: WorkspaceSession | null) => {
       if (!alive) return;
       const nextId = s?.user.id ?? null;
       if (sessionIdentityChanged(identity.current, nextId)) {
@@ -50,24 +51,47 @@ export function useSession(): Session | null | undefined {
       setSession(s);
     };
 
-    // The saved signed-in identity may be read offline; all server writes still verify auth.
-    if (!navigator.onLine) {
-      try {
-        const saved = JSON.parse(localStorage.getItem("businessdesk.auth") ?? "null") as Session | null;
-        if (saved?.user?.id && saved.access_token) receive(saved);
-      } catch { /* No usable saved session. */ }
-    }
-    sb.auth.getSession().then(({ data }) => {
-      if (identity.current === undefined) receive(data.session);
-    });
+    let saved: Session | null = null;
+    try { saved = JSON.parse(localStorage.getItem("businessdesk.auth") ?? "null") as Session | null; } catch { /* No saved identity. */ }
+    const applyLocal = () => receiveWorkspace(accessLocked() ? null : localSession());
+    const receiveWorkspace = (s: WorkspaceSession | null) => {
+      if (!alive) return;
+      const nextId = s?.user.id ?? null;
+      if (sessionIdentityChanged(identity.current, nextId)) qc.clear();
+      identity.current = nextId;
+      setSession(s);
+    };
+    const fallback = async () => {
+      if (localSession() || accessLocked()) { applyLocal(); return; }
+      receiveWorkspace(await savedOfflineFallback(saved));
+    };
+    window.addEventListener(ACCESS_EVENT, applyLocal);
+    const timer = window.setTimeout(() => { if (identity.current === undefined) void fallback(); }, 5000);
+    if (localSession() || accessLocked()) applyLocal();
+    else if (!navigator.onLine) void fallback();
+    sb.auth.getSession().then(({ data, error }) => {
+      if (localSession() || accessLocked()) return;
+      if (!navigator.onLine || error) void fallback();
+      else if (identity.current === undefined) receive(data.session);
+    }).catch(() => { void fallback(); });
 
-    const { data } = sb.auth.onAuthStateChange((_event, s) => {
-      receive(s);
+    const { data } = sb.auth.onAuthStateChange((event, s) => {
+      if (event === "SIGNED_IN" && s) {
+        onlineAccessRestored(); receive(s); return;
+      }
+      if (localSession() || accessLocked()) return;
+      if (event === "SIGNED_OUT") { receive(null); return; }
+      if (!navigator.onLine) { void fallback(); return; }
+      // A null initial notification must not race the timed offline fallback.
+      if (s) receive(s);
+      else if (event !== "INITIAL_SESSION") receive(null);
     });
 
     return () => {
       alive = false;
       data.subscription.unsubscribe();
+      clearTimeout(timer);
+      window.removeEventListener(ACCESS_EVENT, applyLocal);
     };
   }, [sb, qc]);
 
@@ -95,6 +119,7 @@ export function useActiveCompany() {
     queryKey: ["active-company", session?.user.id],
     queryFn: async () => {
       if (!sb) throw new Error("Database connection is unavailable");
+      if (session && "localOnly" in session) return (await readSnapshot(session.user.id, session.companyId))?.company ?? null;
       try { return await fetchActiveCompany(sb, session?.user.id); }
       catch (e) { const cached = session?.user.id ? await readSnapshot(session.user.id) : undefined; if (cached) return cached.company; throw e; }
     },

@@ -69,3 +69,5 @@
 - [x] Phase 2: transactional synchronization, conflict protection and Setup 23.
 - [x] Phase 2: regression tests and desktop browser checks using synthetic records; safe master conflict review checked.
 - [ ] Activate Setup 23 and verify published offline Purchases and Masters (requires owner setup and sign-in).
+- [ ] Add local offline PIN/password enrollment, unlock, lock and connection fallback.
+- [ ] Test local access boundaries, reconnect verification and browser unlock flows.
