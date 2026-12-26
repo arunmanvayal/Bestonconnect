@@ -31,6 +31,6 @@ export async function prepareOfflineAppShell() {
       new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("Offline app files are not ready. Reconnect and prepare again.")), 30000); }),
     ]);
     const cache = await caches.open(`workbox-runtime-${registration.scope}`);
-    await cache.addAll(["/", "/admin/sales"]);
+    await cache.addAll(["/", "/admin/sales", "/admin/purchase", "/admin/products", "/admin/masters", ...["category", "manufacturer", "customer", "supplier", "account_group", "ledger", "area", "employee", "cost_centre", "store_location", "agent"].map(kind => `/admin/masters?kind=${kind}`)]);
   } finally { if (timer) clearTimeout(timer); }
 }

@@ -1,3 +1,4 @@
+import { useOfflineSales } from "@/components/OfflineSalesProvider";
 import { useQuery } from "@tanstack/react-query";
 import { useSupabase } from "@/lib/supabase";
 import { fetchAll } from "@/lib/data-transfer";
@@ -12,10 +13,12 @@ export type MasterKind = typeof MASTER_OPTIONS[number][0] | "product_group";
 export type MasterRecord = { id: string; kind: MasterKind; name: string; code: string; details: Record<string, string>; active: boolean };
 export function useMasters() {
   const sb = useSupabase();
-  return useQuery({ queryKey: ["masters"], enabled: !!sb, queryFn: async () => {
+  const offline = useOfflineSales();
+  const query = useQuery({ queryKey: ["masters"], enabled: !!sb && offline?.online !== false, queryFn: async () => {
     if (!sb) throw new Error("Connection unavailable");
     return await fetchAll(sb, "master_records") as MasterRecord[];
   }});
+  return offline?.online === false ? { ...query, data: (offline.snapshot?.masters ?? []) as MasterRecord[], error: null } : query;
 }
 export function masterNames(records: MasterRecord[], kind: MasterKind, current = "") {
   return [...new Set([current, ...records.filter(r => r.kind === kind && r.active).map(r => r.name)].filter(Boolean))].sort((a,b) => a.localeCompare(b));

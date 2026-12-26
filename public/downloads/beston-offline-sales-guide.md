@@ -1,32 +1,33 @@
-# Desktop offline Sales — Phase 1
+# Desktop offline workspace — Sales, Purchases and Masters
 
-## Activate once
-1. Run Setup 22 on your existing connected Supabase database after Setup 11 and other installed prerequisites. Do not rerun optional Setup 17 merely to activate offline sales.
-2. Publish the updated site.
-3. Open Bestonconnect in current desktop Chrome or Edge, using your trusted browser profile, and sign in online.
-4. Select the correct company, open Sales, and click **Prepare offline sales**. Keep the app online until preparation succeeds. This loads products, customers, company details, printing code and the published app's launch/Sales pages.
-5. Do this separately on every counter. Refresh the offline snapshot when products, prices, customers or stock change. A browser-generated counter identifier keeps temporary receipt numbers distinct.
+## Activate on each desktop
+1. Run Setup 22 (Sales) and Setup 23 (Purchases and Masters) after their numbered prerequisites in your existing connected database. Do not rerun optional Setup 17 to enable offline use.
+2. Publish the update. Open the published app online in current Chrome or Edge, sign in, and select your company.
+3. Open Sales, Purchase, Products or Masters and click **Prepare offline workspace**. Wait for success. Repeat on every desktop/browser profile and refresh regularly online.
 
-The Lovable editor preview intentionally does not cache pages for offline startup. Test restarting without internet on the published site only. The installed app's existing launch URL is preserved; prepared signed-in desktops opening the home page offline go to Sales.
+The editor preview deliberately does not register offline page caching. Offline restart must be checked on the published site. A prepared desktop opening the home page offline goes to Sales; management navigation also opens Purchase and Masters.
 
-## During an interruption
-Use product search, barcode entry, existing-customer selection, quantities, rates, discounts and tax calculations as usual. **Save** stores a durable local receipt with a temporary number such as `OFF-A1B2C3D4-1001`. Print immediately or use **Local receipts** later. It is labelled as awaiting synchronization, not as an official numbered invoice.
+## Sales and Purchases
+Use prepared products, parties, units, rates, discounts and tax calculations. Save creates an immutable local receipt: Sales `OFF-…` and Purchases `OFF-P-…`. Both can print immediately and appear in **Local receipts**. These are pending receipts, not official numbered invoices.
 
-Local stock availability subtracts all unsynchronized receipts on this desktop, including repeated product rows and free quantities. It cannot see sales on other offline counters. Purchases, new customers, product changes, official invoice edits/cancellations, returns, live reports and online orders are not offline features in Phase 1. A recorded UPI payment is not bank confirmation.
+Purchases receive sequential PI numbers after sync. Enter the supplier's original invoice number in **Reference No**; an entered purchase Bill No is copied there when Reference No is blank. Sales receive sequential RT numbers. Both retain the temporary reference.
 
-## When internet returns
-Keep the app open, signed in, and on the original company. Automatic synchronization checks periodically; **Sync now** also retries. Each accepted receipt gets the next official RT number in a company-locked financial transaction. Stock, invoice and journal changes commit together. The original temporary reference remains searchable in Sales, Returns and workspace search.
+New products must first be saved in Product Masters, then selected in the purchase. New customers/suppliers can be saved through the invoice's party dialog or Masters. New product opening stock and unconfirmed purchases are not sellable offline. Only confirmed stock minus pending local sales is available. Other counters can still create conflicts.
 
-If stock, company access or unit conversion changed, or a save cannot be confirmed, the receipt remains under **Local receipts** with the reason. Do not create another bill to replace an uncertain save. Select the original company, resolve the live stock or access issue, then retry the same receipt. Its saved request identity prevents duplicate postings. Pending receipt contents are immutable; Phase 1 does not provide an offline conflict-editing or discard workflow.
+## Masters
+Create or edit Products, Customers, Suppliers, Category, Manufacturer, Area, Account Group, Ledger and the other reference options. Changes are stored on this desktop and visible in prepared lists offline. Each record can have one pending edit; sync it before editing again. Offline changes do not overwrite live records until accepted by the server. Deleting records and editing/cancelling official invoices require internet.
 
-## Safety and limits
-- Use the same browser profile. Do not clear site data, uninstall, or sign out while receipts are waiting to sync.
-- Offline access needs a previously signed-in session and prepared snapshot. First-time login and expired-session revalidation need internet. Cloud writes always verify the signed-in user.
-- Store the app only on a trusted, protected desktop. Local browser storage is not an encrypted backup and may be lost if the device fails or browser data is erased.
-- Keep the encrypted backup routine in Tools. Pending offline receipts are not in the cloud backup until synchronized.
-- Synchronization runs while the app is open, not while the computer or app is closed.
-- This phase uses the existing A4 invoice design. A separate thermal printer layout is not included.
-- Phase 2 (Purchases and Masters) remains a separate future phase.
+## Synchronization and conflicts
+Keep the app open, signed in, with the original company selected. Automatic reconnect checks and **Sync now** synchronize references and other Masters before dependent bills. Product/party IDs remain stable. Each transaction verifies identity, company access and its immutable retry identifier; invoice, stock and accounting changes commit together.
 
-## Acceptance check
-With a low-value test item, prepare online, disconnect, save one sale, print its temporary receipt, close/reopen the published app offline, reconnect, and confirm the temporary receipt maps to exactly one RT invoice with the correct stock and ledger movement. Run this with your owner account before relying on offline billing for daily sales.
+**Local receipts** shows pending and synchronized master changes as well as bills. A changed live master, duplicate code/name, stock shortfall, stale unit conversion, missing setup or access issue leaves the change blocked with its reason. Only bills using the blocked product or party wait; unrelated changes and bills continue syncing. Never recreate an uncertain record or receipt. Resolve reversible live stock/access issues and retry the same request. For a definitively rejected Master, connect and choose **Review and retry** to compare live and queued values, then explicitly approve a fresh reviewed request, or **Discard change** to keep the live record. The original request is checked first so an uncertain success cannot be posted twice. A new record needed by a pending bill cannot be discarded while it is missing online.
+
+Online lists and reports show accepted live data, not unsynchronized local proposals. Refresh preparation after synchronization to obtain current server prices, linked reference renames and stock.
+
+## Safety
+Use a trusted desktop and the same browser profile. Do not clear site data, uninstall or sign out while changes are pending. Local storage is not an encrypted backup and device failure may lose pending work. Cloud backups contain only synchronized data. Use the independent encrypted backup routine in Tools.
+
+First-time sign-in and session revalidation require internet. Returns, payments outside invoice settlement, online orders, spreadsheet imports, stock cleanup and live reports remain online-only. Recorded UPI values are not bank verification. Sync does not run while the app/computer is closed. Printing uses the existing A4 design.
+
+## Owner acceptance check
+Prepare online with low-value test records. Disconnect; add a supplier and product in Masters, save and print a purchase, and save a sale using previously confirmed stock. Close/reopen the published app offline, verify pending entries remain, reconnect and confirm exactly one PI purchase and one RT sale with correct stock and accounting. Verify a deliberately conflicting master is blocked without overwriting its live value. Complete this before daily offline use.

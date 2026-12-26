@@ -13,6 +13,7 @@ import { STOCK_BULK_SQL } from "@/lib/stock-bulk-sql";
 import { PAYMENT_QR_SQL } from "@/lib/payment-qr-sql";
 import { PURCHASE_PRODUCT_SYNC_SQL, ALL_PRODUCTS_INCLUSIVE_18_SQL } from "@/lib/purchase-product-sync-sql";
 import { BACKUP_SQL } from "@/lib/backup-sql";
+import { OFFLINE_WORKSPACE_SQL } from "@/lib/offline-workspace-sql";
 import { OFFLINE_SALES_SQL } from "@/lib/offline-sales-sql";
 
 export const setupScripts = [
@@ -38,6 +39,7 @@ export const setupScripts = [
   { number: 20, title: "Payment QR code on invoices", change: "Adds an uploadable payment QR code to each company; it prints on sales invoices.", sql: PAYMENT_QR_SQL },
   { number: 21, title: "Complete backup and separate-company recovery", change: "Adds owner-only consistent business snapshots, atomic recovery into a new company and protected photo recovery. Existing companies are never overwritten. Native automatic backups must be configured separately.", sql: BACKUP_SQL },
   { number: 22, title: "Offline sales synchronization", change: "Synchronizes durable offline sales with atomic sequential RT numbers and payload-bound retries. Select the receipt's original company before syncing. Requires Setup 11.", sql: OFFLINE_SALES_SQL },
+  { number: 23, title: "Offline Purchases and Masters", change: "Synchronizes offline purchase receipts to sequential PI numbers and product, party, reference and ledger changes with company-scoped, payload-bound retries and reviewed old values. Requires Setup 08, 11 and 22. Offline deletions are not supported.", sql: OFFLINE_WORKSPACE_SQL },
 ] as const;
 
 export function numberedSetupSql(script: typeof setupScripts[number]) {

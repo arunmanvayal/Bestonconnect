@@ -65,4 +65,7 @@
 - [x] Add durable offline receipts, local printing and reviewed sync status with atomic official numbering (Setup 22).
 - [x] Test offline stock, isolation, retries, printing and sync; independent review findings fixed. Running Sales browser checks use synthetic records; external live data is untouched.
 - [ ] Activate Setup 22 and verify offline restart/sync on published desktop with owner sign-in.
-- [ ] Phase 2: expand offline support to Purchases and Masters (separate future phase).
+- [x] Phase 2: durable offline purchase receipts and product/party/reference/ledger changes.
+- [x] Phase 2: transactional synchronization, conflict protection and Setup 23.
+- [x] Phase 2: regression tests and desktop browser checks using synthetic records; safe master conflict review checked.
+- [ ] Activate Setup 23 and verify published offline Purchases and Masters (requires owner setup and sign-in).
