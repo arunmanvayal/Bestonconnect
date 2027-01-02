@@ -7,6 +7,15 @@
 
 The editor preview deliberately does not register offline page caching. Offline restart must be checked on the published site. A prepared desktop opening the home page offline goes to Sales; management navigation also opens Purchase and Masters.
 
+## Offline PIN/password and flaky Wi-Fi
+After preparing the workspace online, choose **Set offline PIN/password**. Set a PIN of at least 6 digits or a password of at least 8 characters. Online owner verification is required for enrollment or replacement. One owner/company is enrolled per browser profile; setting another replaces that profile’s previous offline unlock.
+
+Use **Lock workspace** after saving your entry. On the sign-in screen choose **Unlock offline workspace** and enter the local PIN/password. It works without internet even if Wi-Fi still shows connected. Closing or reloading a local-only workspace requires unlocking again. Five incorrect attempts pause further attempts for one minute.
+
+Local unlock permits only Sales, Purchases, Products and Masters for the prepared company. It does not create an online login or grant access to live reports or company settings. When internet returns, use **Sign in online to sync** with the original owner account and select the original company; then use **Sync now**. Pending entries remain on the desktop until accepted online.
+
+Forgot the local password? Sign in online and set a replacement. A new desktop, cleared browser or missing prepared company still needs online preparation. The password is stored only as a salted PBKDF2 check; local business records are not encrypted by this screen lock. Protect the Windows account and use a trusted desktop.
+
 ## Sales and Purchases
 Use prepared products, parties, units, rates, discounts and tax calculations. Save creates an immutable local receipt: Sales `OFF-…` and Purchases `OFF-P-…`. Both can print immediately and appear in **Local receipts**. These are pending receipts, not official numbered invoices.
 
@@ -27,7 +36,7 @@ Online lists and reports show accepted live data, not unsynchronized local propo
 ## Safety
 Use a trusted desktop and the same browser profile. Do not clear site data, uninstall or sign out while changes are pending. Local storage is not an encrypted backup and device failure may lose pending work. Cloud backups contain only synchronized data. Use the independent encrypted backup routine in Tools.
 
-First-time sign-in and session revalidation require internet. Returns, payments outside invoice settlement, online orders, spreadsheet imports, stock cleanup and live reports remain online-only. Recorded UPI values are not bank verification. Sync does not run while the app/computer is closed. Printing uses the existing A4 design.
+First-time online sign-in and session revalidation require internet; enrolled local offline unlocking does not. Returns, payments outside invoice settlement, online orders, spreadsheet imports, stock cleanup and live reports remain online-only. Recorded UPI values are not bank verification. Sync does not run while the app/computer is closed. Printing uses the existing A4 design.
 
 ## Owner acceptance check
 Prepare online with low-value test records. Disconnect; add a supplier and product in Masters, save and print a purchase, and save a sale using previously confirmed stock. Close/reopen the published app offline, verify pending entries remain, reconnect and confirm exactly one PI purchase and one RT sale with correct stock and accounting. Verify a deliberately conflicting master is blocked without overwriting its live value. Complete this before daily offline use.

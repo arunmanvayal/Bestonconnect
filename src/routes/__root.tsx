@@ -15,6 +15,7 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { Toaster } from "@/components/ui/sonner";
 import { WorkspacePreferencesProvider } from "@/lib/workspace-preferences";
 import { registerOfflineWorker } from "@/lib/offline-pwa";
+import { offlineCredential } from "@/lib/offline-access";
 import { readSnapshot } from "@/lib/offline-sales";
 
 function NotFoundComponent() {
@@ -131,7 +132,9 @@ function RootComponent() {
   useEffect(() => { void registerOfflineWorker().catch(() => { /* Offline status reports readiness separately. */ }); }, []);
   useEffect(() => {
     const openOfflineCounter = async () => {
-      if (navigator.onLine || window.location.pathname !== "/") return;
+      if (window.location.pathname !== "/") return;
+      if (offlineCredential()) { await router.navigate({ to: "/admin/sales" }); return; }
+      if (navigator.onLine) return;
       try {
         const saved = JSON.parse(localStorage.getItem("businessdesk.auth") ?? "null");
         if (saved?.user?.id && saved.access_token && await readSnapshot(saved.user.id)) await router.navigate({ to: "/admin/sales" });

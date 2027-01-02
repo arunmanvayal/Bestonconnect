@@ -32,7 +32,7 @@ function connect(): Promise<SupabaseClient | null> {
       return initSupabase(cfg.url, cfg.anonKey);
     }
     return client;
-  });
+  }).catch(() => client);
   pending = cached?.url && cached?.anonKey ? Promise.resolve(initSupabase(cached.url, cached.anonKey)) : fresh;
   return pending;
 }

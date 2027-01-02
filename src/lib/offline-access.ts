@@ -1,6 +1,6 @@
 import type { SupabaseClient, Session } from '@supabase/supabase-js';
 import { readSnapshot } from './offline-sales';
-export type LocalSession = { user: { id: string }; localOnly: true; companyId: string };
+export type LocalSession = { user: { id: string; email?: string }; localOnly: true; companyId: string };
 export type WorkspaceSession = Session | LocalSession;
 type Credential = { owner: string; companyId: string; companyName: string; email: string; salt: string; hash: string; failures: number; retryAt: number };
 const KEY = 'beston.offline-unlock';

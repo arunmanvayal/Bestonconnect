@@ -20,6 +20,7 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
   const session = useSession();
   const { data: company } = useActiveCompany();
   const qc = useQueryClient();
+  const localOnly = !!session && "localOnly" in session;
   const owner = session?.user.id;
   const companyId = company?.id;
   const [online, setOnline] = useState(true);
@@ -77,7 +78,7 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
     finally { setBusy(false); }
   };
   const sync = async () => {
-    if (!sb || !owner || !companyId || !navigator.onLine) return;
+    if (localOnly || !sb || !owner || !companyId || !navigator.onLine) return;
     if (!(await readReceipts(owner, companyId)).some(r => r.status !== 'synced') && !(await readMasterChanges(owner, companyId)).some(c => c.status !== 'synced')) return;
     setBusy(true); setError('');
     try { await locked(async () => {
@@ -127,6 +128,7 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
     finally { setBusy(false); }
   };
   useEffect(() => {
+    if (localOnly) { setOnline(false); return; }
     if (!sb || !owner || !companyId) return;
     let alive = true;
     let checking = false;
@@ -148,7 +150,7 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
     window.addEventListener('online', check); window.addEventListener('offline', off);
     const timer = window.setInterval(check, 20000);
     return () => { alive = false; clearInterval(timer); window.removeEventListener('online', check); window.removeEventListener('offline', off); };
-  }, [scope, sb]);
+  }, [scope, sb, localOnly]);
   const queue = async (h: Header, lines: Line[], kind: 'sale' | 'purchase' = 'sale') => {
     if (!owner || !companyId) throw new Error('Sign in and select a company first');
     const receipt = await queueOfflineSale(owner, companyId, h, lines, kind);
@@ -177,5 +179,5 @@ export function OfflineSalesProvider({ children }: { children: ReactNode }) {
     const change = await queueMasterChange(owner, companyId, table, data, old);
     await reload(); notify(); return change;
   };
-  return <Context.Provider value={{ online, snapshot: snapshot?.key === scope ? snapshot : undefined, receipts: receipts.filter(r => offlineScope(r.owner, r.companyId) === scope), changes: changes.filter(c => offlineScope(c.owner, c.companyId) === scope), busy, error, prepare, sync, reload, queue, queueMaster, reviewMaster }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ online: online && !localOnly, snapshot: snapshot?.key === scope ? snapshot : undefined, receipts: receipts.filter(r => offlineScope(r.owner, r.companyId) === scope), changes: changes.filter(c => offlineScope(c.owner, c.companyId) === scope), busy, error, prepare, sync, reload, queue, queueMaster, reviewMaster }}>{children}</Context.Provider>;
 }

@@ -1,5 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "@tanstack/react-router";
+import { Link, useLocation } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Building2, LogIn } from "lucide-react";
@@ -7,6 +7,9 @@ import { useSupabase } from "@/lib/supabase";
 import { createCompany, useActiveCompany, useSession } from "@/lib/company";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { OfflineUnlock } from "./OfflineUnlock";
+import { localRouteAllowed, onlineAccessRestored, lockOfflineAccess } from "@/lib/offline-access";
+import { Dialog, DialogContent, DialogTitle } from "./ui/dialog";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 function Loading({ text }: { text: string }) {
@@ -20,9 +23,20 @@ export function SupabaseGate({ children, requireCompany = true }: { children: Re
   const supabase = useSupabase();
   const session = useSession();
   const company = useActiveCompany();
+  const location = useLocation();
+  const [loginOpen, setLoginOpen] = useState(false);
 
   if (!supabase || session === undefined) return <Loading text="Connecting to your database…" />;
   if (!session) return <div className="grid min-h-screen place-items-center bg-background px-4 py-8"><AuthForm /></div>;
+  if ("localOnly" in session && !requireCompany) return <>
+    <div className="flex flex-wrap items-center gap-3 border-b border-border bg-muted px-3 py-2 text-sm print:hidden">
+      <span>Local offline access · Sign in online before syncing</span>
+      <Button size="sm" variant="outline" onClick={() => setLoginOpen(true)}>Sign in online to sync</Button>
+      <Button size="sm" variant="outline" onClick={lockOfflineAccess}>Lock offline workspace</Button>
+    </div>
+    {localRouteAllowed(location.pathname) ? children : <div className="p-6"><p>This page needs online sign-in. Offline access supports Sales, Purchases, Products and Masters only.</p><Button asChild variant="outline"><Link to="/admin/sales">Open offline Sales</Link></Button></div>}
+    <Dialog open={loginOpen} onOpenChange={setLoginOpen}><DialogContent><DialogTitle>Online sign-in for synchronization</DialogTitle><AuthForm /></DialogContent></Dialog>
+  </>;
   if (!requireCompany) return <>{children}</>;
   if (company.isLoading && !company.data) return <Loading text="Loading your company…" />;
   if (company.error && !company.data) {
@@ -66,6 +80,7 @@ function AuthForm() {
         }
         const { error } = await sb.auth.signInWithPassword({ email: loginEmail, password });
         if (error) throw new Error(error.message === "Invalid login credentials" ? "Wrong username or password" : error.message);
+        onlineAccessRestored();
       } else if (mode === "signup") {
         const u = username.trim().toLowerCase();
         if (!USERNAME_RE.test(u)) throw new Error("Username: 3–30 letters, numbers, _ or .");
@@ -118,6 +133,7 @@ function AuthForm() {
             </div>
           </form>
         )}
+        <OfflineUnlock />
       </CardContent>
     </Card>
   );

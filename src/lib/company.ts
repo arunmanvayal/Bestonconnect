@@ -4,7 +4,7 @@ import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { useSupabase } from "./supabase";
 import { sessionIdentityChanged } from "./session-refresh";
 import { readSnapshot } from "./offline-sales";
-import { ACCESS_EVENT, localSession, accessLocked, onlineAccessRestored, savedOfflineFallback, type WorkspaceSession } from "./offline-access";
+import { ACCESS_EVENT, localSession, accessLocked, savedOfflineFallback, type WorkspaceSession } from "./offline-access";
 
 export type Company = {
   id: string; owner_id: string; name: string; logo: string; tagline: string; address: string; state: string;
@@ -53,7 +53,10 @@ export function useSession(): WorkspaceSession | null | undefined {
 
     let saved: Session | null = null;
     try { saved = JSON.parse(localStorage.getItem("businessdesk.auth") ?? "null") as Session | null; } catch { /* No saved identity. */ }
-    const applyLocal = () => receiveWorkspace(accessLocked() ? null : localSession());
+    const applyLocal = () => {
+      if (accessLocked() || localSession()) receiveWorkspace(accessLocked() ? null : localSession());
+      else void sb.auth.getSession().then(({ data }) => receiveWorkspace(data.session));
+    };
     const receiveWorkspace = (s: WorkspaceSession | null) => {
       if (!alive) return;
       const nextId = s?.user.id ?? null;
@@ -76,9 +79,6 @@ export function useSession(): WorkspaceSession | null | undefined {
     }).catch(() => { void fallback(); });
 
     const { data } = sb.auth.onAuthStateChange((event, s) => {
-      if (event === "SIGNED_IN" && s) {
-        onlineAccessRestored(); receive(s); return;
-      }
       if (localSession() || accessLocked()) return;
       if (event === "SIGNED_OUT") { receive(null); return; }
       if (!navigator.onLine) { void fallback(); return; }
@@ -116,7 +116,7 @@ export function useActiveCompany() {
   const sb = useSupabase();
   const session = useSession();
   return useQuery({
-    queryKey: ["active-company", session?.user.id],
+    queryKey: ["active-company", session?.user.id, session && "localOnly" in session ? session.companyId : "online"],
     queryFn: async () => {
       if (!sb) throw new Error("Database connection is unavailable");
       if (session && "localOnly" in session) return (await readSnapshot(session.user.id, session.companyId))?.company ?? null;

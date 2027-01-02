@@ -1,3 +1,4 @@
+import { OfflineAccessControls } from './OfflineUnlock';
 import { useState } from 'react';
 import { useOfflineSales } from './OfflineSalesProvider';
 import { Button } from './ui/button';
@@ -21,6 +22,7 @@ export function OfflineSalesStatus() {
       <Button size="sm" variant="outline" disabled={!offline.online || offline.busy} onClick={() => { void offline.prepare().then(() => toast.success('Offline workspace data ready')).catch(() => {}); }}>Prepare offline workspace</Button>
       <Button size="sm" variant="outline" disabled={!offline.online || offline.busy || (!pending.length && !changes.length)} onClick={() => void offline.sync()}>{offline.busy ? 'Please wait…' : 'Sync now'}</Button>
       <Button size="sm" variant="ghost" onClick={() => setOpen(true)}>Local receipts ({offline.receipts.length})</Button>
+      <OfflineAccessControls />
       {offline.error && <span role="alert" className="text-destructive">{offline.error}</span>}
     </div>
     <Dialog open={open} onOpenChange={setOpen}><DialogContent className="max-h-[85dvh] overflow-auto sm:max-w-4xl"><DialogTitle>Offline workspace &amp; synchronization</DialogTitle>
